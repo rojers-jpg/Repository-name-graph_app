@@ -35,7 +35,7 @@ def render():
         if LOGO_PATH.exists():
             st.image(str(LOGO_PATH), caption="President University", width="stretch")
         else:
-            st.warning("Letakkan logo PU di `assets/pu_logo.png` agar tampil di sini.")
+            st.warning("Place the President University logo at `assets/pu_logo.png`.")
 
     with col_info:
         section_title("Final Project Overview")
@@ -43,6 +43,7 @@ def render():
             """
             - **Course:** Linear Algebra — Final Project
             - **Lecturer:** Edwin Setiawan Nugraha
+            - **Institution:** President University
             - **Main Modules:** Vector Operations & Visualization (2D/3D + Cross Product) and Geometric Transformations
             - **Submission Deadline:** January 2, 2027
             """
@@ -50,6 +51,6 @@ def render():
 
     c1, c2 = st.columns(2)
     with c1:
-        st.info("**Vector Operations**: Input 2D/3D vectors, operations, angles, projections, and 3D cross product.")
+        st.info("**Vector Operations**: Enter 2D/3D vector components, compute operations, angles, projections, and 3D cross products.")
     with c2:
-        st.success("**Geometric Transformations**: Upload images and inspect parameters, 3x3 matrices, and outputs.")
+        st.success("**Geometric Transformations**: Upload images and inspect transformation parameters, 3x3 matrices, and transformed outputs.")

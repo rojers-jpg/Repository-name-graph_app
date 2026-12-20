@@ -11,7 +11,6 @@ C_U, C_V, C_R, C_G, C_O = "#4338ca", "#06b6d4", "#e11d48", "#10b981", "#f59e0b"
 EPS = 1e-9
 
 
-# ------------------------------------------------------------------ format
 def _g(x):
     x = 0.0 if abs(x) < 1e-12 else float(x)
     return f"{x:.6g}"
@@ -35,7 +34,7 @@ def _angle_deg(a, b):
 
 
 def _arc_points(a, b, r, n=30):
-    """Titik busur sudut antara a dan b (slerp), None jika sejajar."""
+    """Arc points between a and b (slerp), None if parallel."""
     ua, ub = a / _norm(a), b / _norm(b)
     th = float(np.arccos(np.clip(ua @ ub, -1.0, 1.0)))
     if th < 1e-6 or abs(th - np.pi) < 1e-6:
@@ -44,9 +43,8 @@ def _arc_points(a, b, r, n=30):
     return [r * (np.sin((1 - t) * th) * ua + np.sin(t * th) * ub) / np.sin(th) for t in ts]
 
 
-# ------------------------------------------------------------------ kanvas 2D / 3D
 class Canvas:
-    """Satu antarmuka untuk menggambar vektor di 2D (Matplotlib) atau 3D (Plotly)."""
+    """Unified interface to plot vectors in 2D (Matplotlib) or 3D (Plotly)."""
 
     def __init__(self, d, points, title=None):
         self.d = d
@@ -157,25 +155,22 @@ class Canvas:
             st.plotly_chart(self.fig, width="stretch")
 
 
-# ------------------------------------------------------------------ input
-def _vec_input(label, key, defaults, d, color_hint=""):
+def _vec_input(label, key, defaults, d):
     st.markdown(f"**{label}**")
     cols = st.columns(d)
     return np.array([cols[i].number_input(["x", "y", "z"][i], value=float(defaults[i]),
                                           step=1.0, format="%g", key=f"{key}{i}") for i in range(d)])
 
 
-# ------------------------------------------------------------------ operasi
 def _tab_add(u, v, d):
     w = u + v
     L, R = st.columns([1, 1.2])
     with L:
-        st.markdown("**Penjumlahan vektor**: jumlahkan komponen yang bersesuaian.")
+        st.markdown("**Vector Addition**: add the corresponding components.")
         st.latex(r"\vec{u}+\vec{v}=" + pm(u) + "+" + pm(v) + "=" + pm(w))
-        st.metric("Hasil u + v", fmt(w))
-        st.metric("Panjang ‖u + v‖", f"{_norm(w):.4f}")
-        st.caption("Visualisasi: aturan jajargenjang. Garis putus-putus = salinan vektor yang digeser "
-                   "(metode ujung-ke-pangkal).")
+        st.metric("Result u + v", fmt(w))
+        st.metric("Magnitude ‖u + v‖", f"{_norm(w):.4f}")
+        st.caption("Visualization: parallelogram rule. Dashed lines = shifted vector copies (tip-to-tail method).")
     with R:
         c = Canvas(d, [u, v, w], "u + v")
         c.polygon([np.zeros(d), u, w, v], C_R, 0.10)
@@ -191,11 +186,11 @@ def _tab_sub(u, v, d):
     w = u - v
     L, R = st.columns([1, 1.2])
     with L:
-        st.markdown("**Pengurangan vektor**: kurangkan komponen yang bersesuaian.")
+        st.markdown("**Vector Subtraction**: subtract the corresponding components.")
         st.latex(r"\vec{u}-\vec{v}=" + pm(u) + "-" + pm(v) + "=" + pm(w))
-        st.metric("Hasil u − v", fmt(w))
-        st.metric("Panjang ‖u − v‖ (jarak ujung u ke ujung v)", f"{_norm(w):.4f}")
-        st.caption("u − v adalah vektor dari ujung v menuju ujung u (garis putus-putus).")
+        st.metric("Result u − v", fmt(w))
+        st.metric("Magnitude ‖u − v‖ (distance between tips)", f"{_norm(w):.4f}")
+        st.caption("u − v points from the tip of v to the tip of u (dashed line).")
     with R:
         c = Canvas(d, [u, v, w], "u − v")
         c.arrow(u, color=C_U, label="u")
@@ -208,24 +203,24 @@ def _tab_sub(u, v, d):
 def _tab_scalar(u, v, d):
     L, R = st.columns([1, 1.2])
     with L:
-        which = st.radio("Vektor yang dikalikan", ["u", "v"], horizontal=True, key="sc_which")
+        which = st.radio("Vector to scale", ["u", "v"], horizontal=True, key="sc_which")
         a = u if which == "u" else v
-        k = st.slider("Skalar c", -5.0, 5.0, 2.0, 0.1, key="sc_k")
+        k = st.slider("Scalar c", -5.0, 5.0, 2.0, 0.1, key="sc_k")
         w = k * a
-        st.markdown("**Perkalian skalar**: kalikan setiap komponen dengan c.")
+        st.markdown("**Scalar Multiplication**: multiply each component by c.")
         st.latex(rf"c\,\vec{{{which}}}={_g(k)}\cdot" + pm(a) + "=" + pm(w))
-        st.metric(f"Hasil c·{which}", fmt(w))
-        st.metric("Panjang ‖c·a‖ = |c|·‖a‖", f"{_norm(w):.4f}")
+        st.metric(f"Result c·{which}", fmt(w))
+        st.metric("Magnitude ‖c·a‖ = |c|·‖a‖", f"{_norm(w):.4f}")
         if abs(k) < EPS:
-            st.info("c = 0 → hasilnya vektor nol.")
+            st.info("c = 0 → results in the zero vector.")
         elif k < 0:
-            st.info("c < 0 → arah vektor **dibalik**.")
+            st.info("c < 0 → direction is **reversed**.")
         elif k > 1:
-            st.info("c > 1 → vektor **diperpanjang** (arah tetap).")
+            st.info("c > 1 → vector is **stretched** (same direction).")
         elif k < 1:
-            st.info("0 < c < 1 → vektor **diperpendek** (arah tetap).")
+            st.info("0 < c < 1 → vector is **compressed** (same direction).")
         else:
-            st.info("c = 1 → vektor tidak berubah.")
+            st.info("c = 1 → vector remains unchanged.")
     with R:
         c = Canvas(d, [a, w], f"c · {which}")
         c.arrow(a, color=C_U, label=which)
@@ -238,7 +233,7 @@ def _tab_dot(u, v, d):
     nu, nv = _norm(u), _norm(v)
     L, R = st.columns([1, 1.2])
     with L:
-        st.markdown("**Dot product**: jumlah hasil kali komponen yang bersesuaian (hasilnya skalar).")
+        st.markdown("**Dot Product**: sum of products of corresponding components (returns a scalar).")
         terms = " + ".join(f"({_g(a)})({_g(b)})" for a, b in zip(u, v))
         st.latex(r"\vec{u}\cdot\vec{v}=\sum_i u_i v_i=" + terms + "=" + _g(dot))
         st.metric("u · v", _g(dot))
@@ -246,36 +241,34 @@ def _tab_dot(u, v, d):
             th = _angle_deg(u, v)
             st.latex(r"\vec{u}\cdot\vec{v}=\|u\|\|v\|\cos\theta=" + f"{nu:.4f}\\cdot{nv:.4f}\\cdot\\cos({th:.2f}^\\circ)")
             if abs(dot) < 1e-9:
-                st.success("u · v = 0 → kedua vektor **saling tegak lurus (ortogonal)**.")
+                st.success("u · v = 0 → vectors are **perpendicular (orthogonal)**.")
             elif dot > 0:
-                st.info("u · v > 0 → sudut antar vektor **lancip** (< 90°).")
+                st.info("u · v > 0 → angle is **acute** (< 90°).")
             else:
-                st.info("u · v < 0 → sudut antar vektor **tumpul** (> 90°).")
+                st.info("u · v < 0 → angle is **obtuse** (> 90°).")
         else:
-            st.warning("Salah satu vektor adalah vektor nol.")
+            st.warning("One of the vectors is the zero vector.")
     with R:
-        pts = [u, v]
-        c = Canvas(d, pts, "u · v dan proyeksi u pada v")
+        c = Canvas(d, [u, v], "u · v and projection of u onto v")
         c.arrow(u, color=C_U, label="u")
         c.arrow(v, color=C_V, label="v")
         if nv > EPS and nu > EPS:
             p = (dot / nv ** 2) * v
-            c.line([u, p], C_G, "garis tegak lurus ke v", dashed=True)
+            c.line([u, p], C_G, "perpendicular drop to v", dashed=True)
             c.arrow(p, color=C_G, label="proj_v u", width=3)
             arc = _arc_points(u, v, 0.3 * min(nu, nv))
             if arc is not None:
-                c.line(arc, C_O, "sudut θ")
+                c.line(arc, C_O, "angle θ")
         c.show()
 
 
 def _tab_cross():
-    st.markdown("**Cross product** hanya terdefinisi untuk vektor **3D**. Hasilnya adalah vektor yang "
-                "**tegak lurus** terhadap u dan v.")
+    st.markdown("**Cross Product** is defined for **3D vectors** only. The result is a vector **perpendicular** to both u and v.")
     c1, c2 = st.columns(2)
     with c1:
-        a = _vec_input("Vektor u (3D)", "cpu", (2, 1, 0), 3)
+        a = _vec_input("Vector u (3D)", "cpu", (2, 1, 0), 3)
     with c2:
-        b = _vec_input("Vektor v (3D)", "cpv", (0, 2, 1), 3)
+        b = _vec_input("Vector v (3D)", "cpv", (0, 2, 1), 3)
     w = np.cross(a, b)
     area = _norm(w)
 
@@ -289,20 +282,19 @@ def _tab_cross():
                  r"\end{pmatrix}=" + pm(w))
         st.metric("u × v", fmt(w))
         m1, m2 = st.columns(2)
-        m1.metric("‖u × v‖ = luas jajargenjang", f"{area:.4f}")
-        m2.metric("Luas segitiga = ½‖u × v‖", f"{area / 2:.4f}")
-        st.markdown("**Pemeriksaan:**")
-        st.write(f"• (u × v) · u = **{_g(w @ a)}** dan (u × v) · v = **{_g(w @ b)}** → keduanya 0, "
-                 "jadi hasilnya tegak lurus terhadap u dan v.")
-        st.write(f"• v × u = **{fmt(np.cross(b, a))}** = −(u × v) (cross product tidak komutatif).")
+        m1.metric("‖u × v‖ = parallelogram area", f"{area:.4f}")
+        m2.metric("Triangle area = ½‖u × v‖", f"{area / 2:.4f}")
+        st.markdown("**Verification:**")
+        st.write(f"• (u × v) · u = **{_g(w @ a)}** and (u × v) · v = **{_g(w @ b)}** → both are 0, confirming orthogonality.")
+        st.write(f"• v × u = **{fmt(np.cross(b, a))}** = −(u × v) (not commutative).")
         if area < EPS:
-            st.warning("u dan v sejajar (atau salah satunya nol) → u × v = vektor nol.")
-        st.caption("Arah hasil mengikuti aturan tangan kanan: putar jari dari u ke v, ibu jari menunjuk u × v.")
+            st.warning("u and v are parallel (or zero) → u × v is the zero vector.")
+        st.caption("Right-hand rule: curl fingers from u to v; thumb points along u × v.")
     with R:
-        show_rev = st.checkbox("Tampilkan juga v × u", key="cp_rev")
+        show_rev = st.checkbox("Also show v × u", key="cp_rev")
         pts = [a, b, a + b, w] + ([-w] if show_rev else [])
-        c = Canvas(3, pts, "u × v (3D, bisa diputar)")
-        c.polygon([np.zeros(3), a, a + b, b], C_G, 0.18, "jajargenjang (luas = ‖u × v‖)")
+        c = Canvas(3, pts, "u × v (3D, rotatable)")
+        c.polygon([np.zeros(3), a, a + b, b], C_G, 0.18, "parallelogram (area = ‖u × v‖)")
         c.arrow(a, color=C_U, label="u")
         c.arrow(b, color=C_V, label="v")
         c.arrow(w, color=C_R, label="u × v", width=3)
@@ -315,28 +307,28 @@ def _tab_mag(u, v, d):
     L, R = st.columns([1, 1.2])
     nu, nv = _norm(u), _norm(v)
     with L:
-        st.markdown("**Magnitudo (panjang)** vektor: akar dari jumlah kuadrat komponen.")
+        st.markdown("**Magnitude (Length)** of a vector: square root of the sum of squared components.")
         for name, vec, n in (("u", u, nu), ("v", v, nv)):
             squares = " + ".join(f"({_g(x)})^2" for x in vec)
             st.latex(rf"\|\vec{{{name}}}\|=\sqrt{{{squares}}}={n:.4f}")
         m1, m2 = st.columns(2)
         m1.metric("‖u‖", f"{nu:.4f}")
         m2.metric("‖v‖", f"{nv:.4f}")
-        st.markdown("**Vektor satuan** (panjang 1, arah sama):")
+        st.markdown("**Unit Vectors** (length 1, same direction):")
         if nu > EPS:
             st.write(f"û = u / ‖u‖ = **{fmt(u / nu)}**")
         if nv > EPS:
             st.write(f"v̂ = v / ‖v‖ = **{fmt(v / nv)}**")
-        st.caption("Lingkaran/bola putus-putus = himpunan semua vektor satuan.")
+        st.caption("Dotted circle/sphere = set of all unit vectors.")
     with R:
-        c = Canvas(d, [u, v], "Magnitudo dan vektor satuan")
+        c = Canvas(d, [u, v], "Magnitude and Unit Vectors")
         c.unit_circle()
         c.arrow(u, color=C_U, label="u")
         c.arrow(v, color=C_V, label="v")
         if nu > EPS:
-            c.arrow(u / nu, color=C_R, label="û (satuan)", width=3)
+            c.arrow(u / nu, color=C_R, label="û (unit)", width=3)
         if nv > EPS:
-            c.arrow(v / nv, color=C_O, label="v̂ (satuan)", width=3)
+            c.arrow(v / nv, color=C_O, label="v̂ (unit)", width=3)
         c.show()
 
 
@@ -344,9 +336,9 @@ def _tab_angle(u, v, d):
     nu, nv = _norm(u), _norm(v)
     L, R = st.columns([1, 1.2])
     with L:
-        st.markdown("**Sudut antara dua vektor** dihitung dari dot product.")
+        st.markdown("**Angle Between Two Vectors** computed from the dot product.")
         if nu < EPS or nv < EPS:
-            st.warning("Sudut tidak terdefinisi untuk vektor nol.")
+            st.warning("Angle is undefined for the zero vector.")
         else:
             dot = float(u @ v)
             cos = float(np.clip(dot / (nu * nv), -1, 1))
@@ -354,21 +346,21 @@ def _tab_angle(u, v, d):
             st.latex(r"\theta=\arccos\left(\frac{\vec{u}\cdot\vec{v}}{\|\vec{u}\|\|\vec{v}\|}\right)"
                      rf"=\arccos\left(\frac{{{_g(dot)}}}{{{nu:.4f}\cdot{nv:.4f}}}\right)=\arccos({cos:.4f})")
             m1, m2, m3 = st.columns(3)
-            m1.metric("θ (derajat)", f"{th:.3f}°")
-            m2.metric("θ (radian)", f"{np.radians(th):.4f}")
+            m1.metric("θ (degrees)", f"{th:.3f}°")
+            m2.metric("θ (radians)", f"{np.radians(th):.4f}")
             m3.metric("cos θ", f"{cos:.4f}")
             if abs(th) < 1e-6:
-                st.info("θ = 0° → searah.")
+                st.info("θ = 0° → same direction.")
             elif abs(th - 180) < 1e-6:
-                st.info("θ = 180° → berlawanan arah.")
+                st.info("θ = 180° → opposite direction.")
             elif abs(th - 90) < 1e-6:
-                st.success("θ = 90° → saling tegak lurus.")
+                st.success("θ = 90° → perpendicular.")
             elif th < 90:
-                st.info("θ lancip (< 90°).")
+                st.info("θ is acute (< 90°).")
             else:
-                st.info("θ tumpul (> 90°).")
+                st.info("θ is obtuse (> 90°).")
     with R:
-        c = Canvas(d, [u, v], "Sudut θ antara u dan v")
+        c = Canvas(d, [u, v], "Angle θ between u and v")
         c.arrow(u, color=C_U, label="u")
         c.arrow(v, color=C_V, label="v")
         if nu > EPS and nv > EPS:
@@ -381,51 +373,49 @@ def _tab_angle(u, v, d):
 def _tab_proj(u, v, d):
     L, R = st.columns([1, 1.2])
     with L:
-        mode = st.radio("Arah proyeksi", ["Proyeksikan u pada v", "Proyeksikan v pada u"],
+        mode = st.radio("Projection direction", ["Project u onto v", "Project v onto u"],
                         horizontal=True, key="pj_mode")
-        a, b, na, nb = (u, v, "u", "v") if mode.startswith("Proyeksikan u") else (v, u, "v", "u")
+        a, b, na, nb = (u, v, "u", "v") if mode.startswith("Project u") else (v, u, "v", "u")
         nb_len = _norm(b)
         if nb_len < EPS:
-            st.warning(f"Vektor {nb} adalah vektor nol, proyeksi tidak terdefinisi.")
+            st.warning(f"Vector {nb} is the zero vector; projection is undefined.")
             return
         k = float(a @ b) / nb_len ** 2
         p = k * b
         perp = a - p
-        st.markdown(f"**Proyeksi vektor** {na} pada {nb}:")
+        st.markdown(f"**Vector Projection** of {na} onto {nb}:")
         st.latex(rf"\mathrm{{proj}}_{{\vec{{{nb}}}}}\vec{{{na}}}=\frac{{\vec{{{na}}}\cdot\vec{{{nb}}}}}"
                  rf"{{\|\vec{{{nb}}}\|^2}}\,\vec{{{nb}}}=\frac{{{_g(a @ b)}}}{{{_g(nb_len ** 2)}}}"
                  + pm(b) + "=" + pm(p))
         m1, m2 = st.columns(2)
         m1.metric(f"proj_{nb} {na}", fmt(p))
-        m2.metric("Proyeksi skalar (komponen)", f"{(a @ b) / nb_len:.4f}")
-        st.markdown(f"Komponen ortogonal: {na} − proj = **{fmt(perp)}**")
-        st.write(f"• Cek ortogonalitas: (komponen ortogonal) · {nb} = **{_g(perp @ b)}** ≈ 0")
+        m2.metric("Scalar projection (component)", f"{(a @ b) / nb_len:.4f}")
+        st.markdown(f"Orthogonal component: {na} − proj = **{fmt(perp)}**")
+        st.write(f"• Orthogonality check: (orthogonal component) · {nb} = **{_g(perp @ b)}** ≈ 0")
     with R:
-        c = Canvas(d, [a, b, p], f"Proyeksi {na} pada {nb}")
+        c = Canvas(d, [a, b, p], f"Projection of {na} onto {nb}")
         c.arrow(a, color=C_U if na == "u" else C_V, label=na)
         c.arrow(b, color=C_V if nb == "v" else C_U, label=nb)
         c.arrow(p, color=C_G, label=f"proj_{nb} {na}", width=3)
-        c.arrow(perp, origin=p, color=C_R, label="komponen ortogonal", dashed=True)
+        c.arrow(perp, origin=p, color=C_R, label="orthogonal component", dashed=True)
         c.show()
 
 
-# ------------------------------------------------------------------ render
 def render():
     section_title("➕ Vector Operations and Visualization")
-    st.markdown("Masukkan komponen vektor **u** dan **v**, pilih dimensi (2D atau 3D), lalu buka tab "
-                "operasi yang diinginkan. Hasil dihitung otomatis lengkap dengan langkah dan gambarnya.")
+    st.markdown("Enter the components of vectors **u** and **v**, choose the dimension (2D or 3D), and select an operation tab. Results and plots update automatically.")
 
-    dim = st.radio("Dimensi vektor", ["2D", "3D"], horizontal=True)
+    dim = st.radio("Vector dimension", ["2D", "3D"], horizontal=True)
     d = 2 if dim == "2D" else 3
     c1, c2 = st.columns(2)
     with c1:
-        u = _vec_input("Vektor u", "vu", (3, 2, 1), d)
+        u = _vec_input("Vector u", "vu", (3, 2, 1), d)
     with c2:
-        v = _vec_input("Vektor v", "vv", (1, 3, 2), d)
-    st.caption(f"u = {fmt(u)},  v = {fmt(v)}.  Tab **Cross Product** memakai input 3D sendiri.")
+        v = _vec_input("Vector v", "vv", (1, 3, 2), d)
+    st.caption(f"u = {fmt(u)},  v = {fmt(v)}.  The **Cross Product (3D)** tab uses its own 3D inputs.")
 
-    tabs = st.tabs(["Penjumlahan", "Pengurangan", "Perkalian Skalar", "Dot Product",
-                    "Cross Product (3D)", "Magnitudo", "Sudut", "Proyeksi"])
+    tabs = st.tabs(["Addition", "Subtraction", "Scalar Multiplication", "Dot Product",
+                    "Cross Product (3D)", "Magnitude", "Angle", "Projection"])
     with tabs[0]:
         _tab_add(u, v, d)
     with tabs[1]:
