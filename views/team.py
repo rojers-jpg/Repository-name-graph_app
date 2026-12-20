@@ -33,6 +33,21 @@ def _placeholder(name):
 
 
 def render():
+    st.markdown(
+        """
+        <style>
+        .team-card, .card, .member-card, [data-testid="stVerticalBlockBorderWrapper"] {
+            background-color: #fce7f3 !important;
+            border: 1.5px solid #f9a8d4 !important;
+            border-radius: 16px !important;
+        }
+        .team-card *, .card *, .member-card *, [data-testid="stVerticalBlockBorderWrapper"] * {
+            color: #111827 !important;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
     section_title("Team Member Profile")
     st.markdown(
         """
@@ -87,3 +102,5 @@ def render():
                 """,
                 unsafe_allow_html=True,
             )
+
+
