@@ -8,9 +8,9 @@ PHOTO_DIR = os.path.join("data", "photos")
 os.makedirs(PHOTO_DIR, exist_ok=True)
 
 MEMBERS = [
-    {"nama": "Rojer danuarta s", "Student Identity": "004202500002", "contribution": "Saya akan lawan"},
-    {"nama": "Leady geral", "Student Identity": "0000000002", "contribution": "hidup jokowi"},
-    {"nama": "Ferdian", "Student Identity": "0000000003", "contribution": "We walk the talk not only talk the talk"},
+    {"nama": "Rojer danuarta s", "nim": "004202500002", "contribution": "Saya akan lawan"},
+    {"nama": "Leady geral", "nim": "0000000002", "contribution": "hidup jokowi"},
+    {"nama": "Ferdian", "nim": "0000000003", "contribution": "We walk the talk not only talk the talk"},
 ]
 
 
@@ -34,33 +34,33 @@ def _to_data_uri(path):
         return "data:image/png;base64," + base64.b64encode(f.read()).decode()
 
 
-def _save_square(file, Student Identity):
+def _save_square(file, nim):
     img = Image.open(file).convert("RGB")
     img = ImageOps.fit(img, (300, 300), Image.LANCZOS)
-    img.save(_photo_path(Student Identity), format="PNG")
+    img.save(_photo_path(nim), format="PNG")
 
 
 def render():
     section_title("👥 Team Member Profile")
     st.caption(
         "Klik **Ganti Foto** untuk mengunggah foto. Catatan: di Streamlit Community Cloud foto hasil unggah "
-        "bisa hilang saat aplikasi restart — untuk foto permanen, taruh file `Student Identity.png` di folder `data/photos/` "
+        "bisa hilang saat aplikasi restart — untuk foto permanen, taruh file `nim.png` di folder `data/photos/` "
         "lalu commit ke GitHub."
     )
 
     st.session_state.setdefault("photo_nonce", {})
     cols = st.columns(len(MEMBERS))
     for col, m in zip(cols, MEMBERS):
-        Student Identity = m["Student Identity"]
-        nonce = st.session_state["photo_nonce"].setdefault(Student Identity, 0)
+        nim = m["nim"]
+        nonce = st.session_state["photo_nonce"].setdefault(nim, 0)
         with col:
-            src = _to_data_uri(_photo_path(Student Identity)) if os.path.exists(_photo_path(Student Identity)) else _placeholder(m["nama"])
+            src = _to_data_uri(_photo_path(nim)) if os.path.exists(_photo_path(nim)) else _placeholder(m["nama"])
             st.markdown(
                 f"""
                 <div class="card profile">
                     <img src="{src}">
                     <div class="name">{m['nama']}</div>
-                    <div class="Student Identity">Student Identity: {nim}</div>
+                    <div class="nim">Student Identity: {nim}</div>
                     <div class="contrib"><b>Contribution:</b><br>{m['contribution']}</div>
                 </div>
                 """,
@@ -70,16 +70,17 @@ def render():
                                   key=f"up_{nim}_{nonce}", label_visibility="collapsed")
             if up is not None:
                 try:
-                    _save_square(up, Student Identity)
+                    _save_square(up, nim)
                     st.success("Foto diperbarui.")
-                    st.session_state["photo_nonce"][Student Identity] += 1
+                    st.session_state["photo_nonce"][nim] += 1
                     st.rerun()
                 except Exception as e:
                     st.error(f"Gagal memproses gambar: {e}")
-            if os.path.exists(_photo_path(Student Identity)):
+            if os.path.exists(_photo_path(nim)):
                 if st.button("Hapus Foto", key=f"del_{nim}"):
-                    os.remove(_photo_path(Student Identity))
+                    os.remove(_photo_path(nim))
                     st.rerun()
+
 
 
 
