@@ -26,7 +26,7 @@ def _placeholder(name: str) -> str:
 
 
 def _photo_path(nim):
-    return os.path.join(PHOTO_DIR, f"{Student Identity}.png")
+    return os.path.join(PHOTO_DIR, f"{nim}.png")
 
 
 def _to_data_uri(path):
@@ -60,14 +60,14 @@ def render():
                 <div class="card profile">
                     <img src="{src}">
                     <div class="name">{m['nama']}</div>
-                    <div class="Student Identity">Student Identity: {Student Identity}</div>
+                    <div class="Student Identity">Student Identity: {nim}</div>
                     <div class="contrib"><b>Contribution:</b><br>{m['contribution']}</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
             )
             up = st.file_uploader("Ganti Foto", type=["jpg", "jpeg", "png"],
-                                  key=f"up_{Student Identity}_{nonce}", label_visibility="collapsed")
+                                  key=f"up_{nim}_{nonce}", label_visibility="collapsed")
             if up is not None:
                 try:
                     _save_square(up, Student Identity)
@@ -77,9 +77,10 @@ def render():
                 except Exception as e:
                     st.error(f"Gagal memproses gambar: {e}")
             if os.path.exists(_photo_path(Student Identity)):
-                if st.button("Hapus Foto", key=f"del_{Student Identity}"):
+                if st.button("Hapus Foto", key=f"del_{nim}"):
                     os.remove(_photo_path(Student Identity))
                     st.rerun()
+
 
 
 
