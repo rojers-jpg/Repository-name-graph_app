@@ -25,7 +25,7 @@ def _placeholder(name: str) -> str:
     return "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()
 
 
-def _photo_path(Student Identity):
+def _photo_path(nim):
     return os.path.join(PHOTO_DIR, f"{Student Identity}.png")
 
 
@@ -80,5 +80,6 @@ def render():
                 if st.button("Hapus Foto", key=f"del_{Student Identity}"):
                     os.remove(_photo_path(Student Identity))
                     st.rerun()
+
 
 
