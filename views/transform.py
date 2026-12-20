@@ -1,4 +1,4 @@
-﻿"""Menu Geometric Transformations: transformasi gambar dengan matriks."""
+﻿"""Geometric Transformations menu: image transformations using matrices."""
 import io
 import numpy as np
 import pandas as pd
@@ -26,7 +26,7 @@ def _sample_image():
     d.ellipse([300, 50, 400, 150], fill="#e11d48")
     d.polygon([(300, 270), (420, 270), (300, 180)], fill="#06b6d4")
     d.rectangle([0, 0, W - 1, H - 1], outline="#4338ca", width=3)
-    d.text((14, 8), "Contoh gambar", fill="#1f2937")
+    d.text((14, 8), "Sample Image", fill="#1f2937")
     return img
 
 
@@ -51,10 +51,10 @@ def build_matrix(kind, p):
         return np.array([[p["sx"], 0.0, 0.0], [0.0, p["sy"], 0.0], [0, 0, 1.0]])
     if kind == "Reflection":
         m = {
-            "Terhadap sumbu-x": [[1, 0], [0, -1]],
-            "Terhadap sumbu-y": [[-1, 0], [0, 1]],
-            "Terhadap garis y = x": [[0, 1], [1, 0]],
-            "Terhadap garis y = -x": [[0, -1], [-1, 0]],
+            "Across the x-axis": [[1, 0], [0, -1]],
+            "Across the y-axis": [[-1, 0], [0, 1]],
+            "Across the line y = x": [[0, 1], [1, 0]],
+            "Across the line y = -x": [[0, -1], [-1, 0]],
         }[p["axis"]]
         M = np.eye(3)
         M[:2, :2] = np.array(m, float)
@@ -102,21 +102,21 @@ def _png_bytes(img):
 
 def render():
     section_title("Geometric Transformations")
-    st.markdown("Unggah gambar, pilih transformasi, lalu lihat gambar asli, parameter, matriks, dan hasil.")
+    st.markdown("Upload an image, select a transformation, adjust the parameters, and inspect the original image, parameters, transformation matrix, and transformed result.")
 
-    up = st.file_uploader("Unggah gambar (PNG / JPG)", type=["png", "jpg", "jpeg"])
+    up = st.file_uploader("Upload an image (PNG / JPG)", type=["png", "jpg", "jpeg"])
     if up is not None:
         try:
             img = _load(up)
         except Exception as e:
-            st.error(f"Gambar tidak dapat dibaca: {e}")
+            st.error(f"Could not read the image: {e}")
             return
     else:
         img = _sample_image()
-        st.info("Menggunakan gambar contoh.")
+        st.info("No image uploaded yet, so a sample image is used. Feel free to upload your own image anytime.")
 
     kind = st.radio(
-        "Pilih transformasi",
+        "Select transformation",
         ["Rotation", "Scaling", "Reflection", "Shearing", "Translation"],
         horizontal=True,
     )
@@ -125,42 +125,42 @@ def render():
     c1, c2 = st.columns([1.2, 1])
     with c1:
         if kind == "Rotation":
-            p["angle"] = st.slider("Sudut rotasi (derajat)", -180, 180, 45)
+            p["angle"] = st.slider("Rotation angle (degrees, counter-clockwise)", -180, 180, 45)
         elif kind == "Scaling":
-            p["sx"] = st.slider("Skala X (sx)", 0.1, 3.0, 1.5, 0.1)
-            p["sy"] = st.slider("Skala Y (sy)", 0.1, 3.0, 0.7, 0.1)
+            p["sx"] = st.slider("Horizontal scale factor (sx)", 0.1, 3.0, 1.5, 0.1)
+            p["sy"] = st.slider("Vertical scale factor (sy)", 0.1, 3.0, 0.7, 0.1)
         elif kind == "Reflection":
             p["axis"] = st.radio(
-                "Cerminkan",
-                ["Terhadap sumbu-x", "Terhadap sumbu-y", "Terhadap garis y = x", "Terhadap garis y = -x"],
+                "Reflect",
+                ["Across the x-axis", "Across the y-axis", "Across the line y = x", "Across the line y = -x"],
             )
         elif kind == "Shearing":
-            p["kx"] = st.slider("Shear X (kx)", -1.0, 1.0, 0.5, 0.05)
-            p["ky"] = st.slider("Shear Y (ky)", -1.0, 1.0, 0.0, 0.05)
+            p["kx"] = st.slider("Horizontal shear (kx)", -1.0, 1.0, 0.5, 0.05)
+            p["ky"] = st.slider("Vertical shear (ky)", -1.0, 1.0, 0.0, 0.05)
         else:
-            p["tx"] = st.slider("Translasi X (tx)", -200, 200, 50)
-            p["ty"] = st.slider("Translasi Y (ty)", -200, 200, -30)
+            p["tx"] = st.slider("Horizontal translation (tx)", -200, 200, 50)
+            p["ty"] = st.slider("Vertical translation (ty)", -200, 200, -30)
 
-        bg_hex = st.color_picker("Warna latar hasil", "#ffffff")
+        bg_hex = st.color_picker("Output background color", "#ffffff")
         bg_rgb = tuple(int(bg_hex.lstrip("#")[i:i+2], 16) for i in (0, 2, 4))
 
     with c2:
         M = build_matrix(kind, p)
-        st.markdown("**Matriks Transformasi (3x3)**")
+        st.markdown("**Transformation Matrix (3x3)**")
         st.dataframe(pd.DataFrame(np.round(M, 4)), width="stretch")
-        st.markdown("**Parameter**")
+        st.markdown("**Parameters**")
         st.json(p)
 
     out_img = transform_image(img, M, bg_rgb)
     col_orig, col_res = st.columns(2)
     with col_orig:
-        st.markdown("**Gambar Asli**")
+        st.markdown("**Original Image**")
         st.image(img, width="stretch")
     with col_res:
-        st.markdown("**Gambar Hasil**")
+        st.markdown("**Transformed Image**")
         st.image(out_img, width="stretch")
         st.download_button(
-            "Unduh Hasil (PNG)",
+            "Download Result (PNG)",
             data=_png_bytes(out_img),
             file_name=f"transform_{kind.lower()}.png",
             mime="image/png",

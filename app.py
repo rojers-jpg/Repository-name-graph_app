@@ -18,7 +18,7 @@ with st.sidebar:
         f'<div class="brand"><div class="logo">{APP_ICON}</div><div class="name">{APP_NAME}</div></div>',
         unsafe_allow_html=True,
     )
-    choice = st.radio("Navigasi", list(PAGES.keys()), label_visibility="collapsed")
+    choice = st.radio("Navigation", list(PAGES.keys()), label_visibility="collapsed")
     st.markdown(f'<div class="side-note">{COURSE_INFO}</div>', unsafe_allow_html=True)
 
 PAGES[choice]()
