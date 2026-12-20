@@ -7,15 +7,15 @@ st.set_page_config(
     page_title=f"{APP_NAME} | {APP_SUBTITLE}",
     page_icon=APP_ICON,
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed",
 )
 inject_css()
 
 PAGES = {
     "Home": home.render,
-    "Team": team.render,
-    "Vectors": vectors.render,
-    "Transform": transform.render,
+    "Team Member Profile": team.render,
+    "Vector Operations": vectors.render,
+    "Geometric Transformations": transform.render,
 }
 
 page_names = list(PAGES.keys())
@@ -23,13 +23,17 @@ current_page = st.session_state.get("current_page", page_names[0])
 if current_page not in PAGES:
     current_page = page_names[0]
 
-# Bar navigasi atas agar mudah diakses di HP
-cols = st.columns(len(page_names))
-for col, name in zip(cols, page_names):
-    if col.button(name, use_container_width=True, type="primary" if name == current_page else "secondary"):
-        current_page = name
-        st.session_state["current_page"] = name
-        st.rerun()
+# Menu garis 3 (dropdown) di bagian atas supaya rapi di HP
+with st.popover("☰ Menu"):
+    for name in page_names:
+        if st.button(
+            name,
+            key=f"nav_{name}",
+            use_container_width=True,
+            type="primary" if name == current_page else "secondary",
+        ):
+            st.session_state["current_page"] = name
+            st.rerun()
 
 with st.sidebar:
     st.markdown(
@@ -43,7 +47,6 @@ with st.sidebar:
         label_visibility="collapsed",
     )
     if selected != current_page:
-        current_page = selected
         st.session_state["current_page"] = selected
         st.rerun()
     st.markdown(f'<div class="side-note">{COURSE_INFO}</div>', unsafe_allow_html=True)
