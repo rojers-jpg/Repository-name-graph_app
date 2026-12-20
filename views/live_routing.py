@@ -1,84 +1,43 @@
 ﻿import heapq
+import math
 import numpy as np
+import pandas as pd
 import streamlit as st
+from streamlit_js_eval import get_geolocation
 
-# Setiap edge adalah vektor 4D di R^4: [x=Jarak, y=Waktu, z=Biaya, w=Kemacetan]
-JAVA_GRAPH_4D = {
-    "Jakarta": {
-        "Bekasi": np.array([25.0, 0.8, 30.0, 8.0]),
-        "Bogor": np.array([55.0, 1.3, 45.0, 7.0]),
-        "Bandung": np.array([150.0, 3.0, 140.0, 6.0]),
-    },
-    "Bekasi": {
-        "Jakarta": np.array([25.0, 0.8, 30.0, 8.0]),
-        "Cikarang": np.array([20.0, 0.6, 25.0, 6.0]),
-        "Karawang": np.array([35.0, 0.9, 40.0, 6.0]),
-    },
-    "Cikarang": {
-        "Bekasi": np.array([20.0, 0.6, 25.0, 6.0]),
-        "Karawang": np.array([20.0, 0.5, 22.0, 5.0]),
-        "Bandung": np.array([120.0, 2.5, 115.0, 5.0]),
-    },
-    "Karawang": {
-        "Bekasi": np.array([35.0, 0.9, 40.0, 6.0]),
-        "Cikarang": np.array([20.0, 0.5, 22.0, 5.0]),
-        "Bandung": np.array([100.0, 2.1, 100.0, 5.0]),
-        "Cirebon": np.array([150.0, 2.4, 150.0, 4.0]),
-    },
-    "Bogor": {
-        "Jakarta": np.array([55.0, 1.3, 45.0, 7.0]),
-        "Bandung": np.array([120.0, 3.2, 85.0, 8.0]),
-    },
-    "Bandung": {
-        "Jakarta": np.array([150.0, 3.0, 140.0, 6.0]),
-        "Cikarang": np.array([120.0, 2.5, 115.0, 5.0]),
-        "Karawang": np.array([100.0, 2.1, 100.0, 5.0]),
-        "Bogor": np.array([120.0, 3.2, 85.0, 8.0]),
-        "Cirebon": np.array([130.0, 2.2, 110.0, 4.0]),
-        "Yogyakarta": np.array([400.0, 7.5, 320.0, 6.0]),
-    },
-    "Cirebon": {
-        "Karawang": np.array([150.0, 2.4, 150.0, 4.0]),
-        "Bandung": np.array([130.0, 2.2, 110.0, 4.0]),
-        "Semarang": np.array([230.0, 3.5, 230.0, 3.0]),
-    },
-    "Semarang": {
-        "Cirebon": np.array([230.0, 3.5, 230.0, 3.0]),
-        "Yogyakarta": np.array([130.0, 2.5, 95.0, 5.0]),
-        "Surabaya": np.array([350.0, 4.8, 340.0, 3.0]),
-    },
-    "Yogyakarta": {
-        "Bandung": np.array([400.0, 7.5, 320.0, 6.0]),
-        "Semarang": np.array([130.0, 2.5, 95.0, 5.0]),
-        "Surabaya": np.array([325.0, 5.2, 260.0, 4.0]),
-    },
-    "Surabaya": {
-        "Semarang": np.array([350.0, 4.8, 340.0, 3.0]),
-        "Yogyakarta": np.array([325.0, 5.2, 260.0, 4.0]),
-    },
-}
+@st.cache_resource
+def get_live_devices():
+    return {}  # format: {nama_hp: {"lat": float, "lon": float}}
 
-def dijkstra_4d_linear(graph, start, end, w_vec):
-    # Bobot tiap sisi dihitung dengan dot product: cost = w . v
-    zero = np.zeros(4, dtype=float)
-    queue = [(0.0, start, [start], zero)]
+def haversine_meters(lat1, lon1, lat2, lon2):
+    R = 6371000.0
+    phi1, phi2 = math.radians(lat1), math.radians(lat2)
+    dphi = math.radians(lat2 - lat1)
+    dlam = math.radians(lon2 - lon1)
+    a = math.sin(dphi / 2) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(dlam / 2) ** 2
+    return 2 * R * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+
+def latlon_to_xy_meters(lat, lon, ref_lat, ref_lon):
+    """Konversi koordinat GPS ke bidang Kartesius (x, y) dalam meter relatif ke titik referensi."""
+    R = 6371000.0
+    x = math.radians(lon - ref_lon) * R * math.cos(math.radians(ref_lat))
+    y = math.radians(lat - ref_lat) * R
+    return np.array([x, y], dtype=float)
+
+def dijkstra_distance(graph, start, end):
+    queue = [(0.0, start, [start])]
     visited = set()
-
     while queue:
-        score, node, path, v_total = heapq.heappop(queue)
+        dist, node, path = heapq.heappop(queue)
         if node in visited:
             continue
         visited.add(node)
-
         if node == end:
-            return score, path, v_total
-
-        for neighbor, v_edge in graph.get(node, {}).items():
+            return dist, path
+        for neighbor, weight in graph.get(node, {}).items():
             if neighbor not in visited:
-                edge_score = float(np.dot(w_vec, v_edge))
-                heapq.heappush(queue, (score + edge_score, neighbor, path + [neighbor], v_total + v_edge))
-
-    return float("inf"), [], zero
+                heapq.heappush(queue, (dist + weight, neighbor, path + [neighbor]))
+    return float("inf"), []
 
 def render():
     st.markdown(
@@ -106,62 +65,113 @@ def render():
         unsafe_allow_html=True,
     )
 
-    st.title("🗺️ Java Routing — Linear Algebra 4D (Dijkstra)")
+    st.title("🗺️ Live HP Tracking & Linear Map (R² → R⁴)")
     st.write(
-        "Setiap jalur antar kota direpresentasikan sebagai vektor di ruang 4 dimensi "
-        r"$\mathbb{R}^4$: $\mathbf{v} = [x, y, z, w]^T$."
+        "Melacak posisi HP secara real-time di peta dengan konversi koordinat ke vektor posisi linear "
+        "dan perhitungan rute terpendek Dijkstra."
     )
 
-    cities = list(JAVA_GRAPH_4D.keys())
-    col1, col2 = st.columns(2)
-    with col1:
-        start_city = st.selectbox("Kota Asal", cities, index=cities.index("Cikarang"))
-    with col2:
-        end_city = st.selectbox("Kota Tujuan", cities, index=cities.index("Surabaya"))
+    devices = get_live_devices()
 
-    st.subheader(r"Vektor Bobot $\mathbf{w} = [w_1, w_2, w_3, w_4]^T$")
-    c1, c2 = st.columns(2)
-    with c1:
-        w1 = st.slider("w₁ — Skala Jarak (x)", 0.0, 1.0, 0.25, 0.05)
-        w2 = st.slider("w₂ — Skala Waktu (y)", 0.0, 1.0, 0.25, 0.05)
-    with c2:
-        w3 = st.slider("w₃ — Skala Biaya (z)", 0.0, 1.0, 0.25, 0.05)
-        w4 = st.slider("w₄ — Skala Kemacetan (w)", 0.0, 1.0, 0.25, 0.05)
+    with st.container(border=True):
+        st.subheader("1. Hubungkan HP Kamu")
+        nama = st.text_input("Nama HP / Teman", placeholder="Contoh: Rojer")
+        loc = get_geolocation()
 
-    w_vec = np.array([w1, w2, w3, w4], dtype=float)
+        col_a, col_b = st.columns(2)
+        with col_a:
+            if st.button("📍 Update GPS Real-Time", type="primary", use_container_width=True):
+                if not nama.strip():
+                    st.warning("Isi nama HP dulu.")
+                elif len(devices) >= 4 and nama.strip() not in devices:
+                    st.error("Maksimal hanya 4 HP (Ruang R⁴).")
+                elif loc and "coords" in loc:
+                    devices[nama.strip()] = {
+                        "lat": loc["coords"]["latitude"],
+                        "lon": loc["coords"]["longitude"],
+                    }
+                    st.success(f"Lokasi **{nama.strip()}** terhubung!")
+                    st.rerun()
+                else:
+                    st.warning("Izinkan akses lokasi (GPS) di browser HP lalu coba lagi.")
+        with col_b:
+            if st.button("🔄 Refresh Peta", use_container_width=True):
+                st.rerun()
 
-    if st.button("Hitung Rute Optimal (Dot Product 4D)", type="primary"):
-        if start_city == end_city:
-            st.warning("Kota asal dan tujuan sama. Silakan pilih kota yang berbeda.")
-        elif np.linalg.norm(w_vec) == 0:
-            st.warning(r"Vektor bobot $\mathbf{w}$ tidak boleh vektor nol.")
+        if st.button("🗑️ Reset Semua HP"):
+            devices.clear()
+            st.rerun()
+
+    names = list(devices.keys())
+    n = len(names)
+
+    st.subheader(f"2. Peta Pelacakan Real-Time ({n}/4 HP Aktif)")
+    if n == 0:
+        st.info("Belum ada HP yang terhubung. Tekan **Update GPS Real-Time** untuk mulai melacak.")
+        return
+
+    # Tampilkan titik semua HP di peta
+    map_rows = [
+        {"lat": devices[name]["lat"], "lon": devices[name]["lon"], "nama": name}
+        for name in names
+    ]
+    st.map(pd.DataFrame(map_rows), zoom=15)
+
+    if n < 2:
+        st.info("Minimal **2 HP** harus terhubung untuk menghitung vektor selisih, interpolasi linear, dan Dijkstra.")
+        return
+
+    # Referensi titik nol (HP pertama)
+    ref_lat, ref_lon = devices[names[0]]["lat"], devices[names[0]]["lon"]
+    pos_vectors = {
+        name: latlon_to_xy_meters(devices[name]["lat"], devices[name]["lon"], ref_lat, ref_lon)
+        for name in names
+    }
+
+    # Graf jarak antar HP
+    graph = {name: {} for name in names}
+    for i in range(n):
+        for j in range(i + 1, n):
+            a, b = names[i], names[j]
+            d = haversine_meters(
+                devices[a]["lat"], devices[a]["lon"],
+                devices[b]["lat"], devices[b]["lon"],
+            )
+            graph[a][b] = d
+            graph[b][a] = d
+
+    with st.container(border=True):
+        st.subheader(f"3. Analisis Vektor Linear (Ruang R^{n})")
+        c1, c2 = st.columns(2)
+        with c1:
+            start = st.selectbox("Dari HP (P₁)", names, index=0)
+        with c2:
+            end = st.selectbox("Ke HP (P₂)", names, index=n - 1)
+
+        t_val = st.slider("Parameter Interpolasi Linear (t)", 0.0, 1.0, 0.5, 0.05)
+
+        if start != end:
+            p1, p2 = pos_vectors[start], pos_vectors[end]
+            diff = p2 - p1
+            p_interp = p1 + t_val * diff
+
+            st.latex(
+                rf"\Delta \mathbf{{v}} = \mathbf{{P}}_2 - \mathbf{{P}}_1 = "
+                rf"\begin{{bmatrix}} {diff[0]:.1f} \\ {diff[1]:.1f} \end{{bmatrix}} \text{{ m}}, \quad "
+                rf"\|\Delta \mathbf{{v}}\|_2 = {np.linalg.norm(diff):.1f} \text{{ m}}"
+            )
+            st.latex(
+                rf"\mathbf{{P}}(t={t_val:.2f}) = \mathbf{{P}}_1 + t(\mathbf{{P}}_2 - \mathbf{{P}}_1) = "
+                rf"\begin{{bmatrix}} {p_interp[0]:.1f} \\ {p_interp[1]:.1f} \end{{bmatrix}} \text{{ m}}"
+            )
+
+            # Hitung koordinat titik interpolasi di peta
+            interp_lat = devices[start]["lat"] + t_val * (devices[end]["lat"] - devices[start]["lat"])
+            interp_lon = devices[start]["lon"] + t_val * (devices[end]["lon"] - devices[start]["lon"])
+            st.caption(f"Koordinat titik interpolasi linear pada t={t_val:.2f}: `{interp_lat:.6f}, {interp_lon:.6f}`")
+
+            if st.button("Hitung Rute Dijkstra Real-Time", type="primary"):
+                total_m, path = dijkstra_distance(graph, start, end)
+                st.success(f"Rute terpendek: **{' → '.join(path)}** (**{total_m:.1f} meter**)")
         else:
-            score, path, v_total = dijkstra_4d_linear(JAVA_GRAPH_4D, start_city, end_city, w_vec)
-            if path:
-                with st.container(border=True):
-                    st.success(f"Rute optimal: **{' → '.join(path)}**")
-
-                    st.latex(
-                        rf"\mathbf{{w}} = \begin{{bmatrix}} {w1:.2f} \\ {w2:.2f} \\ {w3:.2f} \\ {w4:.2f} \end{{bmatrix}}, \quad "
-                        rf"\mathbf{{v}}_{{\text{{total}}}} = \sum \mathbf{{v}}_i = \begin{{bmatrix}} {v_total[0]:.1f} \\ {v_total[1]:.1f} \\ {v_total[2]:.1f} \\ {v_total[3]:.1f} \end{{bmatrix}}"
-                    )
-
-                    st.latex(
-                        rf"\text{{Skor Linear}} = \mathbf{{w}} \cdot \mathbf{{v}}_{{\text{{total}}}} = {score:.2f}, \quad "
-                        rf"\|\mathbf{{v}}_{{\text{{total}}}}\|_2 = {np.linalg.norm(v_total):.2f}"
-                    )
-
-                    # Matriks diagonal skala 4x4: M = diag(w1, w2, w3, w4)
-                    M = np.diag(w_vec)
-                    v_scaled = M @ v_total
-                    st.latex(
-                        rf"M \mathbf{{v}}_{{\text{{total}}}} = \begin{{bmatrix}} "
-                        rf"{M[0,0]:.2f} & 0 & 0 & 0 \\ "
-                        rf"0 & {M[1,1]:.2f} & 0 & 0 \\ "
-                        rf"0 & 0 & {M[2,2]:.2f} & 0 \\ "
-                        rf"0 & 0 & 0 & {M[3,3]:.2f} \end{{bmatrix}} "
-                        rf"\begin{{bmatrix}} {v_total[0]:.1f} \\ {v_total[1]:.1f} \\ {v_total[2]:.1f} \\ {v_total[3]:.1f} \end{{bmatrix}} = "
-                        rf"\begin{{bmatrix}} {v_scaled[0]:.2f} \\ {v_scaled[1]:.2f} \\ {v_scaled[2]:.2f} \\ {v_scaled[3]:.2f} \end{{bmatrix}}"
-                    )
-            else:
-                st.error("Rute tidak ditemukan.")
+            st.warning("Pilih dua HP yang berbeda.")
