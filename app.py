@@ -48,7 +48,27 @@ st.markdown(
     }
 
     /* 4. Ikon buka sidebar (>>) di pojok kiri atas tetap hitam */
+    /* Pastikan teks Final Project Overview & isi kartu di Home jelas (hitam tegas) */
+    [data-testid="stAppViewContainer"] .overview,
+    [data-testid="stAppViewContainer"] .overview *,
+    [data-testid="stAppViewContainer"] [class*="overview"],
+    [data-testid="stAppViewContainer"] [class*="overview"] *,
+    [data-testid="stAppViewContainer"] h2,
+    [data-testid="stAppViewContainer"] h3 {
+        color: #111827 !important;
+    }
+
     [data-testid="collapsedControl"],
+    /* Pastikan teks Final Project Overview & isi kartu di Home jelas (hitam tegas) */
+    [data-testid="stAppViewContainer"] .overview,
+    [data-testid="stAppViewContainer"] .overview *,
+    [data-testid="stAppViewContainer"] [class*="overview"],
+    [data-testid="stAppViewContainer"] [class*="overview"] *,
+    [data-testid="stAppViewContainer"] h2,
+    [data-testid="stAppViewContainer"] h3 {
+        color: #111827 !important;
+    }
+
     [data-testid="collapsedControl"] svg,
     header button,
     header svg {
@@ -112,3 +132,4 @@ with st.sidebar:
     st.markdown(f'<div class="side-note">{COURSE_INFO}</div>', unsafe_allow_html=True)
 
 PAGES[current_page]()
+
