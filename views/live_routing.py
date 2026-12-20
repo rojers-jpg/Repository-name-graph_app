@@ -3,6 +3,7 @@ import math
 import numpy as np
 import pandas as pd
 import streamlit as st
+import streamlit.components.v1 as components
 from streamlit_js_eval import get_geolocation
 
 @st.cache_resource
@@ -18,7 +19,6 @@ def haversine_meters(lat1, lon1, lat2, lon2):
     return 2 * R * math.atan2(math.sqrt(a), math.sqrt(1 - a))
 
 def latlon_to_xy_meters(lat, lon, ref_lat, ref_lon):
-    """Konversi koordinat GPS ke bidang Kartesius (x, y) dalam meter relatif ke titik referensi."""
     R = 6371000.0
     x = math.radians(lon - ref_lon) * R * math.cos(math.radians(ref_lat))
     y = math.radians(lat - ref_lat) * R
@@ -65,10 +65,10 @@ def render():
         unsafe_allow_html=True,
     )
 
-    st.title("🗺️ Live HP Tracking & Linear Map (R² → R⁴)")
+    st.title("🗺️ Live HP Tracking — Google Maps (R² → R⁴)")
     st.write(
-        "Melacak posisi HP secara real-time di peta dengan konversi koordinat ke vektor posisi linear "
-        "dan perhitungan rute terpendek Dijkstra."
+        "Melacak posisi HP secara real-time langsung di tampilan **Google Maps** "
+        "dengan perhitungan vektor linear dan Dijkstra."
     )
 
     devices = get_live_devices()
@@ -105,30 +105,34 @@ def render():
     names = list(devices.keys())
     n = len(names)
 
-    st.subheader(f"2. Peta Pelacakan Real-Time ({n}/4 HP Aktif)")
+    st.subheader(f"2. Peta Google Maps Real-Time ({n}/4 HP Aktif)")
     if n == 0:
-        st.info("Belum ada HP yang terhubung. Tekan **Update GPS Real-Time** untuk mulai melacak.")
+        st.info("Belum ada HP yang terhubung. Tekan **Update GPS Real-Time** untuk memunculkan Google Maps.")
         return
 
-    # Tampilkan titik semua HP di peta
-    map_rows = [
-        {"lat": devices[name]["lat"], "lon": devices[name]["lon"], "nama": name}
-        for name in names
-    ]
-    st.map(pd.DataFrame(map_rows), zoom=15)
+    # Tampilkan Google Maps embed di posisi HP terbaru / pertama
+    mode_peta = st.radio(
+        "Tampilan Google Maps",
+        ["Peta Jalan (Default)", "Satelit"],
+        horizontal=True,
+    )
+    t_param = "m" if mode_peta == "Peta Jalan (Default)" else "k"
 
-    if n < 2:
+    if n == 1:
+        lat0, lon0 = devices[names[0]]["lat"], devices[names[0]]["lon"]
+        gmap_embed_url = f"https://maps.google.com/maps?q={lat0},{lon0}&t={t_param}&z=16&ie=UTF8&iwloc=&output=embed"
+        components.iframe(gmap_embed_url, height=380)
+        st.link_button("Buka Lokasi di Google Maps", f"https://www.google.com/maps?q={lat0},{lon0}")
         st.info("Minimal **2 HP** harus terhubung untuk menghitung vektor selisih, interpolasi linear, dan Dijkstra.")
         return
 
-    # Referensi titik nol (HP pertama)
+    # Jika >= 2 HP: pilih HP asal & tujuan
     ref_lat, ref_lon = devices[names[0]]["lat"], devices[names[0]]["lon"]
     pos_vectors = {
         name: latlon_to_xy_meters(devices[name]["lat"], devices[name]["lon"], ref_lat, ref_lon)
         for name in names
     }
 
-    # Graf jarak antar HP
     graph = {name: {} for name in names}
     for i in range(n):
         for j in range(i + 1, n):
@@ -141,7 +145,7 @@ def render():
             graph[b][a] = d
 
     with st.container(border=True):
-        st.subheader(f"3. Analisis Vektor Linear (Ruang R^{n})")
+        st.subheader(f"3. Analisis Vektor Linear & Rute (Ruang R^{n})")
         c1, c2 = st.columns(2)
         with c1:
             start = st.selectbox("Dari HP (P₁)", names, index=0)
@@ -151,6 +155,32 @@ def render():
         t_val = st.slider("Parameter Interpolasi Linear (t)", 0.0, 1.0, 0.5, 0.05)
 
         if start != end:
+            s_lat, s_lon = devices[start]["lat"], devices[start]["lon"]
+            e_lat, e_lon = devices[end]["lat"], devices[end]["lon"]
+            interp_lat = s_lat + t_val * (e_lat - s_lat)
+            interp_lon = s_lon + t_val * (e_lon - s_lon)
+
+            # Embed Google Maps langsung di titik interpolasi P(t) atau rute P1 -> P2
+            gmap_embed_url = (
+                f"https://maps.google.com/maps?saddr={s_lat},{s_lon}&daddr={e_lat},{e_lon}"
+                f"&t={t_param}&z=15&output=embed"
+            )
+            components.iframe(gmap_embed_url, height=400)
+
+            b1, b2 = st.columns(2)
+            with b1:
+                st.link_button(
+                    "🚀 Buka Rute di Google Maps",
+                    f"https://www.google.com/maps/dir/?api=1&origin={s_lat},{s_lon}&destination={e_lat},{e_lon}",
+                    use_container_width=True,
+                )
+            with b2:
+                st.link_button(
+                    f"📍 Titik Tengah P(t={t_val:.2f})",
+                    f"https://www.google.com/maps?q={interp_lat},{interp_lon}",
+                    use_container_width=True,
+                )
+
             p1, p2 = pos_vectors[start], pos_vectors[end]
             diff = p2 - p1
             p_interp = p1 + t_val * diff
@@ -164,11 +194,6 @@ def render():
                 rf"\mathbf{{P}}(t={t_val:.2f}) = \mathbf{{P}}_1 + t(\mathbf{{P}}_2 - \mathbf{{P}}_1) = "
                 rf"\begin{{bmatrix}} {p_interp[0]:.1f} \\ {p_interp[1]:.1f} \end{{bmatrix}} \text{{ m}}"
             )
-
-            # Hitung koordinat titik interpolasi di peta
-            interp_lat = devices[start]["lat"] + t_val * (devices[end]["lat"] - devices[start]["lat"])
-            interp_lon = devices[start]["lon"] + t_val * (devices[end]["lon"] - devices[start]["lon"])
-            st.caption(f"Koordinat titik interpolasi linear pada t={t_val:.2f}: `{interp_lat:.6f}, {interp_lon:.6f}`")
 
             if st.button("Hitung Rute Dijkstra Real-Time", type="primary"):
                 total_m, path = dijkstra_distance(graph, start, end)
