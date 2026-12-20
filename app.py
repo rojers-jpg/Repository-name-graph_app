@@ -11,10 +11,10 @@ st.set_page_config(
 )
 inject_css()
 
-# Override warna: kartu pink + font hitam + ikon menu hitam (title tidak diubah)
 st.markdown(
     """
     <style>
+    /* 1. Kartu profil tim tetap pink lembut dengan font hitam */
     [data-testid="stVerticalBlockBorderWrapper"],
     [data-testid="stAppViewContainer"] .team-card,
     [data-testid="stAppViewContainer"] .card {
@@ -23,17 +23,31 @@ st.markdown(
         border-radius: 16px !important;
     }
 
-    [data-testid="stAppViewContainer"] h1,
-    [data-testid="stAppViewContainer"] h2,
-    [data-testid="stAppViewContainer"] h3,
-    [data-testid="stAppViewContainer"] h4,
-    [data-testid="stAppViewContainer"] p,
-    [data-testid="stAppViewContainer"] span,
-    [data-testid="stAppViewContainer"] label,
-    [data-testid="stAppViewContainer"] div {
+    [data-testid="stVerticalBlockBorderWrapper"] *,
+    [data-testid="stAppViewContainer"] .team-card *,
+    [data-testid="stAppViewContainer"] .card * {
         color: #111827 !important;
     }
 
+    /* 2. Tombol ☰ Menu (popover) background gelap -> teks putih */
+    [data-testid="stPopover"] button,
+    [data-testid="stPopover"] button * {
+        background-color: #1f2937 !important;
+        color: #ffffff !important;
+        border-radius: 10px !important;
+    }
+
+    /* 3. Banner utama (hero) background gradasi gelap -> teks putih */
+    [data-testid="stAppViewContainer"] .hero,
+    [data-testid="stAppViewContainer"] .hero *,
+    [data-testid="stAppViewContainer"] [class*="hero"],
+    [data-testid="stAppViewContainer"] [class*="hero"] *,
+    [data-testid="stAppViewContainer"] [class*="banner"],
+    [data-testid="stAppViewContainer"] [class*="banner"] * {
+        color: #ffffff !important;
+    }
+
+    /* 4. Ikon buka sidebar (>>) di pojok kiri atas tetap hitam */
     [data-testid="collapsedControl"],
     [data-testid="collapsedControl"] svg,
     header button,
