@@ -129,6 +129,18 @@ def render():
             background-color: #1f2937 !important;
             color: #ffffff !important;
         }
+                /* Hanya perbaiki warna teks kotak Upload & kotak info alert di Geometric Transformations */
+        [data-testid="stAppViewContainer"] [data-testid="stFileUploaderDropzone"],
+        [data-testid="stAppViewContainer"] [data-testid="stFileUploaderDropzone"] *,
+        [data-testid="stAppViewContainer"] [data-testid="stFileUploaderDropzone"] button,
+        [data-testid="stAppViewContainer"] [data-testid="stFileUploaderDropzone"] button *,
+        [data-testid="stAppViewContainer"] [data-testid="stAlert"],
+        [data-testid="stAppViewContainer"] [data-testid="stAlert"] * {
+            color: #ffffff !important;
+        }
+        [data-testid="stAppViewContainer"] [data-testid="stFileUploaderDropzone"] button {
+            border-color: #f9a8d4 !important;
+        }
         </style>
         """,
         unsafe_allow_html=True,
@@ -197,4 +209,5 @@ def render():
             file_name=f"transform_{kind.lower()}.png",
             mime="image/png",
         )
+
 

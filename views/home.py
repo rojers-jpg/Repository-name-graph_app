@@ -8,6 +8,20 @@ LOGO_PATH = Path("assets/pu_logo.png")
 def render():
     st.markdown(
         """
+        <style>
+        /* Hanya pastikan teks Final Project Overview hitam tegas */
+        [data-testid="stAppViewContainer"] .overview,
+        [data-testid="stAppViewContainer"] .overview *,
+        [data-testid="stAppViewContainer"] [class*="overview"],
+        [data-testid="stAppViewContainer"] [class*="overview"] * {
+            color: #111827 !important;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.markdown(
+        """
         <div style="
             background: linear-gradient(135deg, #7f1d1d 0%, #14532d 65%, #0f172a 100%);
             border: 1px solid rgba(250, 204, 21, 0.45);
@@ -54,3 +68,4 @@ def render():
         st.info("**Vector Operations**: Enter 2D/3D vector components, compute operations, angles, projections, and 3D cross products.")
     with c2:
         st.success("**Geometric Transformations**: Upload images and inspect transformation parameters, 3x3 matrices, and transformed outputs.")
+
