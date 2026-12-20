@@ -11,6 +11,44 @@ st.set_page_config(
 )
 inject_css()
 
+# Override tema: kartu pink + font hitam + ikon menu hitam agar jelas di HP
+st.markdown(
+    """
+    <style>
+    /* Kartu profil / konten jadi pink lembut dengan border pink */
+    [data-testid="stVerticalBlockBorderWrapper"],
+    [data-testid="stAppViewContainer"] .team-card,
+    [data-testid="stAppViewContainer"] .card {
+        background-color: #fce7f3 !important;
+        border: 1.5px solid #f9a8d4 !important;
+        border-radius: 16px !important;
+    }
+
+    /* Semua tulisan nama, Student Identity, dan Contribution jadi hitam tegas */
+    [data-testid="stAppViewContainer"] h1,
+    [data-testid="stAppViewContainer"] h2,
+    [data-testid="stAppViewContainer"] h3,
+    [data-testid="stAppViewContainer"] h4,
+    [data-testid="stAppViewContainer"] p,
+    [data-testid="stAppViewContainer"] span,
+    [data-testid="stAppViewContainer"] label,
+    [data-testid="stAppViewContainer"] div {
+        color: #111827 !important;
+    }
+
+    /* Ikon buka sidebar (>>) di pojok kiri atas & tombol header jadi hitam */
+    [data-testid="collapsedControl"],
+    [data-testid="collapsedControl"] svg,
+    header button,
+    header svg {
+        color: #111827 !important;
+        fill: #111827 !important;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 PAGES = {
     "Home": home.render,
     "Team Member Profile": team.render,
@@ -47,6 +85,7 @@ with st.sidebar:
         label_visibility="collapsed",
     )
     if selected != current_page:
+        current_page = selected
         st.session_state["current_page"] = selected
         st.rerun()
     st.markdown(f'<div class="side-note">{COURSE_INFO}</div>', unsafe_allow_html=True)
