@@ -1,5 +1,6 @@
 ﻿import heapq
 import streamlit as st
+import pandas as pd
 
 def dijkstra(graph, start, end):
     queue = [(0, start, [start])]
@@ -32,15 +33,19 @@ def render():
             background-color: #1f2937 !important;
             color: #ffffff !important;
         }
+        [data-testid="stVerticalBlockBorderWrapper"] {
+            background-color: #fce7f3 !important;
+            border: 1.5px solid #f9a8d4 !important;
+            border-radius: 16px !important;
+        }
         </style>
         """,
         unsafe_allow_html=True,
     )
 
-    st.title("🗺️ Java / City Routing (Dijkstra)")
-    st.write("Pilih kota asal dan tujuan di Pulau Jawa untuk mencari rute terpendek menggunakan algoritma Dijkstra.")
+    st.title("🗺️ Java Routing (Dijkstra)")
+    st.write("Fitur tambahan untuk mencari rute kota terpendek di Pulau Jawa menggunakan algoritma Dijkstra.")
 
-    # Contoh graf kota di Pulau Jawa (jarak perkiraan dalam km)
     java_graph = {
         "Jakarta": {"Bekasi": 25, "Bogor": 55, "Bandung": 150},
         "Bekasi": {"Jakarta": 25, "Cikarang": 20, "Karawang": 35},
@@ -57,7 +62,7 @@ def render():
     cities = list(java_graph.keys())
     col1, col2 = st.columns(2)
     with col1:
-        start_city = st.selectbox("Kota Asal", cities, index=cities.index("Jakarta"))
+        start_city = st.selectbox("Kota Asal", cities, index=cities.index("Cikarang"))
     with col2:
         end_city = st.selectbox("Kota Tujuan", cities, index=cities.index("Surabaya"))
 
@@ -67,6 +72,15 @@ def render():
         else:
             distance, path = dijkstra(java_graph, start_city, end_city)
             if path:
-                st.success(f"Rute terpendek ditemukan: **{' → '.join(path)}** (Total jarak: **{distance} km**)")
+                with st.container(border=True):
+                    st.success(f"Rute terpendek: **{' → '.join(path)}** (Total jarak: **{distance} km**)")
+                    steps = []
+                    total = 0
+                    for i in range(len(path) - 1):
+                        a, b = path[i], path[i + 1]
+                        d = java_graph[a][b]
+                        total += d
+                        steps.append({"Dari": a, "Ke": b, "Jarak (km)": d, "Akumulasi (km)": total})
+                    st.dataframe(pd.DataFrame(steps), use_container_width=True, hide_index=True)
             else:
                 st.error("Rute tidak ditemukan.")
