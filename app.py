@@ -11,11 +11,10 @@ st.set_page_config(
 )
 inject_css()
 
-# Override tema: kartu pink + font hitam + ikon menu hitam agar jelas di HP
+# Override warna: kartu pink + font hitam + ikon menu hitam (title tidak diubah)
 st.markdown(
     """
     <style>
-    /* Kartu profil / konten jadi pink lembut dengan border pink */
     [data-testid="stVerticalBlockBorderWrapper"],
     [data-testid="stAppViewContainer"] .team-card,
     [data-testid="stAppViewContainer"] .card {
@@ -24,7 +23,6 @@ st.markdown(
         border-radius: 16px !important;
     }
 
-    /* Semua tulisan nama, Student Identity, dan Contribution jadi hitam tegas */
     [data-testid="stAppViewContainer"] h1,
     [data-testid="stAppViewContainer"] h2,
     [data-testid="stAppViewContainer"] h3,
@@ -36,7 +34,6 @@ st.markdown(
         color: #111827 !important;
     }
 
-    /* Ikon buka sidebar (>>) di pojok kiri atas & tombol header jadi hitam */
     [data-testid="collapsedControl"],
     [data-testid="collapsedControl"] svg,
     header button,
@@ -61,21 +58,32 @@ current_page = st.session_state.get("current_page", page_names[0])
 if current_page not in PAGES:
     current_page = page_names[0]
 
-# Menu garis 3 (dropdown) di bagian atas supaya rapi di HP
-with st.popover("☰ Menu"):
-    for name in page_names:
-        if st.button(
-            name,
-            key=f"nav_{name}",
-            use_container_width=True,
-            type="primary" if name == current_page else "secondary",
-        ):
-            st.session_state["current_page"] = name
-            st.rerun()
+col_menu, col_group = st.columns([1, 3])
+with col_menu:
+    with st.popover("☰ Menu"):
+        for name in page_names:
+            if st.button(
+                name,
+                key=f"nav_{name}",
+                use_container_width=True,
+                type="primary" if name == current_page else "secondary",
+            ):
+                st.session_state["current_page"] = name
+                st.rerun()
+
+with col_group:
+    st.markdown(
+        '<div style="text-align:right; font-weight:700; font-size:0.95rem; padding-top:0.45rem; color:#111827;">Grup 4 &bull; Class 4</div>',
+        unsafe_allow_html=True,
+    )
 
 with st.sidebar:
     st.markdown(
         f'<div class="brand"><div class="logo">{APP_ICON}</div><div class="name">{APP_NAME}</div></div>',
+        unsafe_allow_html=True,
+    )
+    st.markdown(
+        '<div style="font-weight:700; margin-bottom:0.5rem; color:#111827;">Grup 4 • Class 4</div>',
         unsafe_allow_html=True,
     )
     selected = st.radio(
@@ -85,7 +93,6 @@ with st.sidebar:
         label_visibility="collapsed",
     )
     if selected != current_page:
-        current_page = selected
         st.session_state["current_page"] = selected
         st.rerun()
     st.markdown(f'<div class="side-note">{COURSE_INFO}</div>', unsafe_allow_html=True)
