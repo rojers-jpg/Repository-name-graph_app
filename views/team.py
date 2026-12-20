@@ -1,8 +1,6 @@
 ﻿import os
 import base64
-from io import BytesIO
 import streamlit as st
-from PIL import Image, ImageOps
 from utils.style import section_title
 
 PHOTO_DIR = os.path.join("data", "photos")
@@ -34,22 +32,8 @@ def _placeholder(name):
     return "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()
 
 
-def _save_square(file, nim):
-    os.makedirs(PHOTO_DIR, exist_ok=True)
-    img = Image.open(file).convert("RGB")
-    img = ImageOps.fit(img, (300, 300), Image.LANCZOS)
-    img.save(_photo_path(nim), format="PNG")
-
-
 def render():
     section_title("Team Member Profile")
-    st.markdown(
-        "Click **Change Photo** to upload a profile picture. Note: on Streamlit Community Cloud, "
-        "uploaded photos can reset on restart — for permanent photos, place `nim.png` in `data/photos/` "
-        "and commit it to GitHub."
-    )
-    st.session_state.setdefault("photo_nonce", {})
-
     st.markdown(
         """
         <style>
@@ -59,6 +43,7 @@ def render():
             padding: 16px;
             text-align: center;
             margin-bottom: 10px;
+            background: rgba(255, 255, 255, 0.85);
         }
         .member-card img {
             width: 140px;
@@ -88,7 +73,6 @@ def render():
     cols = st.columns(len(MEMBERS))
     for col, m in zip(cols, MEMBERS):
         nim = m["nim"]
-        nonce = st.session_state["photo_nonce"].setdefault(nim, 0)
         with col:
             p = _photo_path(nim)
             src = _to_data_uri(p) if os.path.exists(p) else _placeholder(m["nama"])
@@ -103,17 +87,3 @@ def render():
                 """,
                 unsafe_allow_html=True,
             )
-            with st.expander("Change Photo"):
-                up = st.file_uploader("Upload PNG/JPG", type=["png", "jpg", "jpeg"], key=f"up_{nim}_{nonce}")
-                if up is not None:
-                    try:
-                        _save_square(up, nim)
-                        st.success("Photo updated.")
-                        st.session_state["photo_nonce"][nim] += 1
-                        st.rerun()
-                    except Exception as e:
-                        st.error(f"Failed to process image: {e}")
-            if os.path.exists(p):
-                if st.button("Remove Photo", key=f"del_{nim}"):
-                    os.remove(p)
-                    st.rerun()
