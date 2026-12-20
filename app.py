@@ -1,7 +1,7 @@
 ﻿import streamlit as st
 from utils.config import APP_NAME, APP_SUBTITLE, APP_ICON, COURSE_INFO
 from utils.style import inject_css
-from views import home, team, vectors, transform, routing
+from views import home, team, vectors, transform, live_routing
 
 st.set_page_config(
     page_title=f"{APP_NAME} | {APP_SUBTITLE}",
@@ -85,7 +85,7 @@ PAGES = {
     "Team Member Profile": team.render,
     "Vector Operations": vectors.render,
     "Geometric Transformations": transform.render,
-    "Java Routing": routing.render,
+    "Live HP Routing (R2-R4)": live_routing.render,
 }
 
 page_names = list(PAGES.keys())
@@ -133,5 +133,6 @@ with st.sidebar:
     st.markdown(f'<div class="side-note">{COURSE_INFO}</div>', unsafe_allow_html=True)
 
 PAGES[current_page]()
+
 
 
