@@ -402,6 +402,37 @@ def _tab_proj(u, v, d):
 
 
 def render():
+    st.markdown(
+        """
+        <style>
+        /* Pastikan semua teks, label input, metrik, dan judul di Vector Operations hitam tegas */
+        [data-testid="stAppViewContainer"] h1,
+        [data-testid="stAppViewContainer"] h2,
+        [data-testid="stAppViewContainer"] h3,
+        [data-testid="stAppViewContainer"] h4,
+        [data-testid="stAppViewContainer"] p,
+        [data-testid="stAppViewContainer"] label,
+        [data-testid="stAppViewContainer"] .stMarkdown,
+        [data-testid="stAppViewContainer"] [data-testid="stMetricValue"],
+        [data-testid="stAppViewContainer"] [data-testid="stMetricLabel"] {
+            color: #111827 !important;
+        }
+        /* Kotak/kartu hasil atau kontainer berborder jadi pink lembut sesuai tema */
+        [data-testid="stVerticalBlockBorderWrapper"] {
+            background-color: #fce7f3 !important;
+            border: 1.5px solid #f9a8d4 !important;
+            border-radius: 16px !important;
+        }
+        /* Jaga tombol menu tetap teks putih */
+        [data-testid="stPopover"] button,
+        [data-testid="stPopover"] button * {
+            background-color: #1f2937 !important;
+            color: #ffffff !important;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
     section_title("➕ Vector Operations and Visualization")
     st.markdown("Enter the components of vectors **u** and **v**, choose the dimension (2D or 3D), and select an operation tab. Results and plots update automatically.")
 
@@ -432,3 +463,4 @@ def render():
         _tab_angle(u, v, d)
     with tabs[7]:
         _tab_proj(u, v, d)
+
