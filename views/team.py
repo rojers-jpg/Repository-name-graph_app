@@ -81,3 +81,4 @@ def render():
                     os.remove(_photo_path(Student Identity))
                     st.rerun()
 
+
