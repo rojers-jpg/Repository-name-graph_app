@@ -9,6 +9,32 @@ def render():
     st.markdown(
         """
         <style>
+        /* Paksa teks paragraf, list, dan kartu di bawah Final Project Overview jadi hitam tegas */
+        [data-testid="stAppViewContainer"] .stMarkdown p,
+        [data-testid="stAppViewContainer"] .stMarkdown li,
+        [data-testid="stAppViewContainer"] .stMarkdown strong,
+        [data-testid="stAppViewContainer"] .stMarkdown span,
+        [data-testid="stAppViewContainer"] .stMarkdown h2,
+        [data-testid="stAppViewContainer"] .stMarkdown h3,
+        [data-testid="stAppViewContainer"] .stMarkdown h4,
+        [data-testid="stVerticalBlockBorderWrapper"] * {
+            color: #111827 !important;
+        }
+        /* Jaga teks banner hero & tombol menu popover tetap putih */
+        [data-testid="stAppViewContainer"] .hero *,
+        [data-testid="stAppViewContainer"] [class*="hero"] *,
+        [data-testid="stAppViewContainer"] [class*="banner"] *,
+        [data-testid="stPopover"] button,
+        [data-testid="stPopover"] button * {
+            color: #ffffff !important;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.markdown(
+        """
+        <style>
         /* Hanya pastikan teks Final Project Overview hitam tegas */
         [data-testid="stAppViewContainer"] .overview,
         [data-testid="stAppViewContainer"] .overview *,
@@ -68,4 +94,5 @@ def render():
         st.info("**Vector Operations**: Enter 2D/3D vector components, compute operations, angles, projections, and 3D cross products.")
     with c2:
         st.success("**Geometric Transformations**: Upload images and inspect transformation parameters, 3x3 matrices, and transformed outputs.")
+
 
