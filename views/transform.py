@@ -101,6 +101,38 @@ def _png_bytes(img):
 
 
 def render():
+    st.markdown(
+        """
+        <style>
+        /* Pastikan semua teks, judul, label slider/upload, dan matriks di Geometric Transformations hitam tegas */
+        [data-testid="stAppViewContainer"] h1,
+        [data-testid="stAppViewContainer"] h2,
+        [data-testid="stAppViewContainer"] h3,
+        [data-testid="stAppViewContainer"] h4,
+        [data-testid="stAppViewContainer"] p,
+        [data-testid="stAppViewContainer"] label,
+        [data-testid="stAppViewContainer"] .stMarkdown,
+        [data-testid="stAppViewContainer"] [data-testid="stFileUploaderDropzone"] *,
+        [data-testid="stAppViewContainer"] [data-testid="stMetricValue"],
+        [data-testid="stAppViewContainer"] [data-testid="stMetricLabel"] {
+            color: #111827 !important;
+        }
+        /* Kotak/kartu hasil atau kontainer berborder jadi pink lembut sesuai tema */
+        [data-testid="stVerticalBlockBorderWrapper"] {
+            background-color: #fce7f3 !important;
+            border: 1.5px solid #f9a8d4 !important;
+            border-radius: 16px !important;
+        }
+        /* Jaga tombol menu popover tetap teks putih */
+        [data-testid="stPopover"] button,
+        [data-testid="stPopover"] button * {
+            background-color: #1f2937 !important;
+            color: #ffffff !important;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
     section_title("Geometric Transformations")
     st.markdown("Upload an image, select a transformation, adjust the parameters, and inspect the original image, parameters, transformation matrix, and transformed result.")
 
@@ -165,3 +197,4 @@ def render():
             file_name=f"transform_{kind.lower()}.png",
             mime="image/png",
         )
+
