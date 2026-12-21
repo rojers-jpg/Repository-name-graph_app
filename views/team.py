@@ -1,4 +1,4 @@
-﻿import base64
+import base64
 import os
 import streamlit as st
 from utils.style import section_title
@@ -6,9 +6,21 @@ from utils.style import section_title
 PHOTO_DIR = os.path.join("data", "photos")
 
 MEMBERS = [
-    {"nama": "Rojer Danuarta S", "nim": "004202500002", "contribution": "Saya akan lawan"},
-    {"nama": "Leady Geral", "nim": "0000000002", "contribution": "hidup jokowi"},
-    {"nama": "Ferdian", "nim": "0000000003", "contribution": "We walk the talk not only talk the talk"},
+    {
+        "nama": "Rojer Danuarta S",
+        "nim": "004202500002",
+        "contribution": "Designed and developed the Home page, including the overall layout and navigation. Built the additional Live HP Tracking feature, which draws route lines between devices and extends routing from R2 to R4. Also integrated the visitor entry flow with automated email notifications.",
+    },
+    {
+        "nama": "Leady Geral",
+        "nim": "0000000002",
+        "contribution": "Developed the Team Member Profile page, presenting member identities and contributions in a structured layout. Implemented the Vector Operations module, providing interactive calculations and visualizations of core vector concepts.",
+    },
+    {
+        "nama": "Ferdian",
+        "nim": "0000000003",
+        "contribution": "Built the Geometric Transformations module, implementing matrix-based 2D transformations with interactive input and real-time visual results.",
+    },
 ]
 
 
