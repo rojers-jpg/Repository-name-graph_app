@@ -1,4 +1,4 @@
-﻿from utils.visitor_alert import send_visitor_email
+﻿from utils.visitor_alert import require_login
 import streamlit as st
 from utils.config import APP_NAME, APP_SUBTITLE, APP_ICON, COURSE_INFO
 from utils.style import inject_css
@@ -133,8 +133,9 @@ with st.sidebar:
         st.rerun()
     st.markdown(f'<div class="side-note">{COURSE_INFO}</div>', unsafe_allow_html=True)
 
-send_visitor_email()
+require_login()
 PAGES[current_page]()
+
 
 
 
