@@ -191,7 +191,7 @@ def render():
     with c2:
         M = build_matrix(kind, p)
         st.markdown("**Transformation Matrix (3x3)**")
-        st.dataframe(pd.DataFrame(np.round(M, 4)), width="stretch")
+        edited_matrix = st.data_editor(pd.DataFrame(np.round(M, 4, use_container_width=True, num_rows="fixed", key="editable_matrix_3x3")), width="stretch")
         st.markdown("**Parameters**")
         st.json(p)
 
@@ -209,5 +209,6 @@ def render():
             file_name=f"transform_{kind.lower()}.png",
             mime="image/png",
         )
+
 
 
