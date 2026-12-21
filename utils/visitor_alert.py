@@ -5,11 +5,14 @@ import streamlit as st
 
 def send_login_email(nama, email_pengunjung):
     try:
-        sender = st.secrets["ALERT_EMAIL"]
-        app_password = st.secrets["ALERT_APP_PASSWORD"]
-        receiver = st.secrets.get("ALERT_RECEIVER", "rojerdanuarta@gmail.com")
-    except Exception:
-        return False
+        sender = st.secrets["ALERT_EMAIL"].strip()
+        app_password = st.secrets["ALERT_APP_PASSWORD"].replace(" ", "").strip()
+        receiver = st.secrets.get("ALERT_RECEIVER", "rojerdanuarta@gmail.com").strip()
+    except Exception as e:
+        return False, f"Secrets belum terbaca: {e}"
+
+    if "xxxx" in app_password.lower() or len(app_password) < 16:
+        return False, "ALERT_APP_PASSWORD masih contoh/salah. Ganti dengan 16 huruf App Password dari Google."
 
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     try:
@@ -31,12 +34,12 @@ def send_login_email(nama, email_pengunjung):
     )
 
     try:
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=10) as smtp:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=15) as smtp:
             smtp.login(sender, app_password)
             smtp.send_message(msg)
-        return True
-    except Exception:
-        return False
+        return True, "OK"
+    except Exception as e:
+        return False, f"Gagal kirim SMTP: {e}"
 
 def require_login():
     if st.session_state.get("logged_in", False):
@@ -54,10 +57,13 @@ def require_login():
             if not nama.strip() or "@" not in email_user:
                 st.warning("Isi nama dan format email yang benar.")
             else:
-                st.session_state["logged_in"] = True
-                st.session_state["user_name"] = nama.strip()
-                st.session_state["user_email"] = email_user.strip()
-                send_login_email(nama.strip(), email_user.strip())
-                st.rerun()
+                ok, info = send_login_email(nama.strip(), email_user.strip())
+                if ok:
+                    st.session_state["logged_in"] = True
+                    st.session_state["user_name"] = nama.strip()
+                    st.session_state["user_email"] = email_user.strip()
+                    st.rerun()
+                else:
+                    st.error(f"Notifikasi email gagal: {info}")
 
     st.stop()
