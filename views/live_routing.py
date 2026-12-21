@@ -1,14 +1,14 @@
 ﻿import heapq
+import json
 import math
 import numpy as np
-import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
 from streamlit_js_eval import get_geolocation
 
 @st.cache_resource
 def get_live_devices():
-    return {}  # format: {nama_hp: {"lat": float, "lon": float}}
+    return {}  # {nama_hp: {"lat": float, "lon": float}}
 
 def haversine_meters(lat1, lon1, lat2, lon2):
     R = 6371000.0
@@ -39,6 +39,87 @@ def dijkstra_distance(graph, start, end):
                 heapq.heappush(queue, (dist + weight, neighbor, path + [neighbor]))
     return float("inf"), []
 
+def build_leaflet_map_html(devices, edges):
+    points_js = json.dumps([
+        {"name": name, "lat": info["lat"], "lon": info["lon"]}
+        for name, info in devices.items()
+    ])
+    edges_js = json.dumps(edges)
+    return f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+      <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+      <style>
+        html, body, #map {{ margin: 0; padding: 0; height: 100%; width: 100%; border-radius: 12px; }}
+        .dist-label {{
+          background: #111827;
+          color: #ffffff;
+          padding: 2px 6px;
+          border-radius: 6px;
+          font-size: 11px;
+          font-weight: 600;
+          white-space: nowrap;
+          border: 1px solid #f9a8d4;
+        }}
+      </style>
+    </head>
+    <body>
+      <div id="map"></div>
+      <script>
+        const points = {points_js};
+        const edges = {edges_js};
+        const map = L.map('map');
+
+        L.tileLayer('https://{{s}}.tile.openstreetmap.org/{{z}}/{{x}}/{{y}}.png', {{
+          maxZoom: 19,
+          attribution: '© OpenStreetMap'
+        }}).addTo(map);
+
+        const latlngs = [];
+        points.forEach(p => {{
+          const ll = [p.lat, p.lon];
+          latlngs.push(ll);
+          L.circleMarker(ll, {{
+            radius: 9,
+            fillColor: '#db2777',
+            color: '#111827',
+            weight: 2,
+            opacity: 1,
+            fillOpacity: 0.95
+          }}).addTo(map).bindTooltip(p.name, {{ permanent: true, direction: 'top', offset: [0, -8] }});
+        }});
+
+        edges.forEach(e => {{
+          const line = L.polyline([[e.lat1, e.lon1], [e.lat2, e.lon2]], {{
+            color: '#db2777',
+            weight: 3,
+            dashArray: '6, 6'
+          }}).addTo(map);
+          const midLat = (e.lat1 + e.lat2) / 2;
+          const midLon = (e.lon1 + e.lon2) / 2;
+          L.marker([midLat, midLon], {{
+            icon: L.divIcon({{
+              className: '',
+              html: `<div class="dist-label">${{e.dist.toFixed(1)}} m</div>`,
+              iconAnchor: [25, 10]
+            }})
+          }}).addTo(map);
+        }});
+
+        if (latlngs.length === 1) {{
+          map.setView(latlngs[0], 17);
+        }} else if (latlngs.length > 1) {{
+          map.fitBounds(latlngs, {{ padding: [50, 50], maxZoom: 18 }});
+        }}
+      </script>
+    </body>
+    </html>
+    """
+
 def render():
     st.markdown(
         """
@@ -65,17 +146,17 @@ def render():
         unsafe_allow_html=True,
     )
 
-    st.title("🗺️ Live HP Tracking — Google Maps (R² → R⁴)")
+    st.title("📡 Live HP Tracking & Garis Rute (R² → R⁴)")
     st.write(
-        "Melacak posisi HP secara real-time langsung di tampilan **Google Maps** "
-        "dengan perhitungan vektor linear dan Dijkstra."
+        "Setiap perangkat yang membuka halaman ini akan tampil di peta lengkap dengan "
+        "garis penghubung, jarak (meter), dan perhitungan vektor **R² / R³ / R⁴**."
     )
 
     devices = get_live_devices()
 
     with st.container(border=True):
-        st.subheader("1. Hubungkan HP Kamu")
-        nama = st.text_input("Nama HP / Teman", placeholder="Contoh: Rojer")
+        st.subheader("1. Hubungkan Perangkat")
+        nama = st.text_input("Nama HP / Teman", placeholder="Contoh: HP A / Rojer")
         loc = get_geolocation()
 
         col_a, col_b = st.columns(2)
@@ -84,55 +165,34 @@ def render():
                 if not nama.strip():
                     st.warning("Isi nama HP dulu.")
                 elif len(devices) >= 4 and nama.strip() not in devices:
-                    st.error("Maksimal hanya 4 HP (Ruang R⁴).")
+                    st.error("Maksimal 4 perangkat (Ruang R⁴).")
                 elif loc and "coords" in loc:
                     devices[nama.strip()] = {
                         "lat": loc["coords"]["latitude"],
                         "lon": loc["coords"]["longitude"],
                     }
-                    st.success(f"Lokasi **{nama.strip()}** terhubung!")
+                    st.success(f"Perangkat **{nama.strip()}** terhubung!")
                     st.rerun()
                 else:
-                    st.warning("Izinkan akses lokasi (GPS) di browser HP lalu coba lagi.")
+                    st.warning("Izinkan akses lokasi (GPS) di browser lalu coba lagi.")
         with col_b:
             if st.button("🔄 Refresh Peta", use_container_width=True):
                 st.rerun()
 
-        if st.button("🗑️ Reset Semua HP"):
+        if st.button("🗑️ Reset Semua Perangkat"):
             devices.clear()
             st.rerun()
 
     names = list(devices.keys())
     n = len(names)
 
-    st.subheader(f"2. Peta Google Maps Real-Time ({n}/4 HP Aktif)")
+    st.subheader(f"2. Peta Pelacakan Real-Time ({n}/4 Perangkat Aktif)")
     if n == 0:
-        st.info("Belum ada HP yang terhubung. Tekan **Update GPS Real-Time** untuk memunculkan Google Maps.")
+        st.info("Belum ada perangkat yang terhubung. Isi nama lalu tekan **Update GPS Real-Time**.")
         return
 
-    # Tampilkan Google Maps embed di posisi HP terbaru / pertama
-    mode_peta = st.radio(
-        "Tampilan Google Maps",
-        ["Peta Jalan (Default)", "Satelit"],
-        horizontal=True,
-    )
-    t_param = "m" if mode_peta == "Peta Jalan (Default)" else "k"
-
-    if n == 1:
-        lat0, lon0 = devices[names[0]]["lat"], devices[names[0]]["lon"]
-        gmap_embed_url = f"https://maps.google.com/maps?q={lat0},{lon0}&t={t_param}&z=16&ie=UTF8&iwloc=&output=embed"
-        components.iframe(gmap_embed_url, height=380)
-        st.link_button("Buka Lokasi di Google Maps", f"https://www.google.com/maps?q={lat0},{lon0}")
-        st.info("Minimal **2 HP** harus terhubung untuk menghitung vektor selisih, interpolasi linear, dan Dijkstra.")
-        return
-
-    # Jika >= 2 HP: pilih HP asal & tujuan
-    ref_lat, ref_lon = devices[names[0]]["lat"], devices[names[0]]["lon"]
-    pos_vectors = {
-        name: latlon_to_xy_meters(devices[name]["lat"], devices[name]["lon"], ref_lat, ref_lon)
-        for name in names
-    }
-
+    # Hitung jarak & garis penghubung antar semua pasangan perangkat
+    edges = []
     graph = {name: {} for name in names}
     for i in range(n):
         for j in range(i + 1, n):
@@ -143,60 +203,65 @@ def render():
             )
             graph[a][b] = d
             graph[b][a] = d
+            edges.append({
+                "from": a,
+                "to": b,
+                "lat1": devices[a]["lat"],
+                "lon1": devices[a]["lon"],
+                "lat2": devices[b]["lat"],
+                "lon2": devices[b]["lon"],
+                "dist": d,
+            })
 
+    # Tampilkan peta interaktif dengan garis & label jarak
+    components.html(build_leaflet_map_html(devices, edges), height=420)
+
+    if n < 2:
+        st.info("Hubungkan minimal **2 perangkat** supaya garis penghubung dan perhitungan **R²** muncul di bawah peta.")
+        return
+
+    # Hasil perkiraan & perhitungan vektor R2 / R3 / R4 di bawah peta
     with st.container(border=True):
-        st.subheader(f"3. Analisis Vektor Linear & Rute (Ruang R^{n})")
+        st.subheader(f"3. Hasil Perkiraan Jarak & Perhitungan Ruang R^{n}")
+        for e in edges:
+            st.write(f"• Jarak **{e['from']} ↔ {e['to']}**: **{e['dist']:.1f} meter**")
+
+        ref_lat, ref_lon = devices[names[0]]["lat"], devices[names[0]]["lon"]
+        pos_vectors = {
+            name: latlon_to_xy_meters(devices[name]["lat"], devices[name]["lon"], ref_lat, ref_lon)
+            for name in names
+        }
+
+        if n == 2:
+            d12 = edges[0]["dist"]
+            p_diff = pos_vectors[names[1]] - pos_vectors[names[0]]
+            st.latex(
+                rf"\Delta \mathbf{{v}} \in \mathbb{{R}}^2 = "
+                rf"\begin{{bmatrix}} {p_diff[0]:.1f} \\ {p_diff[1]:.1f} \end{{bmatrix}} \text{{ m}}, \quad "
+                rf"\|\Delta \mathbf{{v}}\|_2 = \sqrt{{({p_diff[0]:.1f})^2 + ({p_diff[1]:.1f})^2}} = {d12:.1f} \text{{ m}}"
+            )
+        elif n == 3:
+            d0, d1, d2 = edges[0]["dist"], edges[1]["dist"], edges[2]["dist"]
+            st.latex(
+                rf"\mathbf{{v}} \in \mathbb{{R}}^3 = "
+                rf"\begin{{bmatrix}} {d0:.1f} \\ {d1:.1f} \\ {d2:.1f} \end{{bmatrix}} \text{{ m}}"
+            )
+        else:
+            vals = [e["dist"] for e in edges[:4]]
+            st.latex(
+                rf"\mathbf{{v}} \in \mathbb{{R}}^4 = "
+                rf"\begin{{bmatrix}} {vals[0]:.1f} \\ {vals[1]:.1f} \\ {vals[2]:.1f} \\ {vals[3]:.1f} \end{{bmatrix}} \text{{ m}}"
+            )
+
         c1, c2 = st.columns(2)
         with c1:
-            start = st.selectbox("Dari HP (P₁)", names, index=0)
+            start = st.selectbox("Dari Perangkat", names, index=0)
         with c2:
-            end = st.selectbox("Ke HP (P₂)", names, index=n - 1)
+            end = st.selectbox("Ke Perangkat", names, index=n - 1)
 
-        t_val = st.slider("Parameter Interpolasi Linear (t)", 0.0, 1.0, 0.5, 0.05)
-
-        if start != end:
-            s_lat, s_lon = devices[start]["lat"], devices[start]["lon"]
-            e_lat, e_lon = devices[end]["lat"], devices[end]["lon"]
-            interp_lat = s_lat + t_val * (e_lat - s_lat)
-            interp_lon = s_lon + t_val * (e_lon - s_lon)
-
-            # Embed Google Maps langsung di titik interpolasi P(t) atau rute P1 -> P2
-            gmap_embed_url = (
-                f"https://maps.google.com/maps?saddr={s_lat},{s_lon}&daddr={e_lat},{e_lon}"
-                f"&t={t_param}&z=15&output=embed"
-            )
-            components.iframe(gmap_embed_url, height=400)
-
-            b1, b2 = st.columns(2)
-            with b1:
-                st.link_button(
-                    "🚀 Buka Rute di Google Maps",
-                    f"https://www.google.com/maps/dir/?api=1&origin={s_lat},{s_lon}&destination={e_lat},{e_lon}",
-                    use_container_width=True,
-                )
-            with b2:
-                st.link_button(
-                    f"📍 Titik Tengah P(t={t_val:.2f})",
-                    f"https://www.google.com/maps?q={interp_lat},{interp_lon}",
-                    use_container_width=True,
-                )
-
-            p1, p2 = pos_vectors[start], pos_vectors[end]
-            diff = p2 - p1
-            p_interp = p1 + t_val * diff
-
-            st.latex(
-                rf"\Delta \mathbf{{v}} = \mathbf{{P}}_2 - \mathbf{{P}}_1 = "
-                rf"\begin{{bmatrix}} {diff[0]:.1f} \\ {diff[1]:.1f} \end{{bmatrix}} \text{{ m}}, \quad "
-                rf"\|\Delta \mathbf{{v}}\|_2 = {np.linalg.norm(diff):.1f} \text{{ m}}"
-            )
-            st.latex(
-                rf"\mathbf{{P}}(t={t_val:.2f}) = \mathbf{{P}}_1 + t(\mathbf{{P}}_2 - \mathbf{{P}}_1) = "
-                rf"\begin{{bmatrix}} {p_interp[0]:.1f} \\ {p_interp[1]:.1f} \end{{bmatrix}} \text{{ m}}"
-            )
-
-            if st.button("Hitung Rute Dijkstra Real-Time", type="primary"):
+        if st.button("Hitung Rute Dijkstra", type="primary"):
+            if start == end:
+                st.warning("Pilih dua perangkat yang berbeda.")
+            else:
                 total_m, path = dijkstra_distance(graph, start, end)
                 st.success(f"Rute terpendek: **{' → '.join(path)}** (**{total_m:.1f} meter**)")
-        else:
-            st.warning("Pilih dua HP yang berbeda.")
