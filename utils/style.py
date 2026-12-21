@@ -351,3 +351,32 @@ def section_title(text: str):
         f'<div class="section-title">{text}</div>',
         unsafe_allow_html=True
     )
+
+def _fix_mobile_contrast():
+    import streamlit as st
+    st.markdown(
+        """
+        <style>
+        /* Paksa teks di dalam kartu / konten utama jadi gelap dan terbaca */
+        [data-testid="stAppViewContainer"] .stMarkdown,
+        [data-testid="stAppViewContainer"] h1,
+        [data-testid="stAppViewContainer"] h2,
+        [data-testid="stAppViewContainer"] h3,
+        [data-testid="stAppViewContainer"] h4,
+        [data-testid="stAppViewContainer"] p,
+        [data-testid="stAppViewContainer"] span,
+        [data-testid="stAppViewContainer"] div {
+            color: #1f2937;
+        }
+        /* Paksa ikon buka sidebar (>>) di pojok kiri atas kelihatan jelas */
+        [data-testid="collapsedControl"],
+        [data-testid="collapsedControl"] svg,
+        header button,
+        header svg {
+            color: #111827 !important;
+            fill: #111827 !important;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
