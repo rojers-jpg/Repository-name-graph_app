@@ -1,4 +1,5 @@
-﻿import os
+import datetime as _dt
+import os
 import sqlite3
 import smtplib
 from datetime import datetime
@@ -15,22 +16,22 @@ def init_db():
             """
             CREATE TABLE IF NOT EXISTS visitors (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                nama TEXT NOT NULL,
+                name TEXT NOT NULL,
                 email TEXT NOT NULL,
-                waktu TEXT NOT NULL,
+                time TEXT NOT NULL,
                 perangkat TEXT
             )
             """
         )
         conn.commit()
 
-def save_visitor(nama, email, perangkat):
+def save_visitor(name, email, user):
     init_db()
     waktu = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     with sqlite3.connect(DB_PATH) as conn:
         conn.execute(
-            "INSERT INTO visitors (nama, email, waktu, perangkat) VALUES (?, ?, ?, ?)",
-            (nama, email, waktu, perangkat),
+            "INSERT INTO visitors (name, email, time, user) VALUES (?, ?, ?, ?)",
+            (name, email, _dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), user),
         )
         conn.commit()
     return waktu
@@ -84,31 +85,29 @@ def send_file_to_visitor(file_bytes, filename):
 def require_login():
     init_db()
 
-    # Jika pengunjung sudah isi nama & email, langsung izinkan masuk
+
     if st.session_state.get("logged_in", False):
         return True
 
-    st.title("📐 Selamat Datang di LinearLab")
-    st.write("Masukkan nama dan email kamu untuk langsung masuk (tanpa password).")
+    st.title("📐 Welcome to LinearLab")
+    st.write("Please input your name and email to enter (no password required).")
 
     with st.form("visitor_entry_form"):
-        nama = st.text_input("Nama Lengkap", placeholder="Contoh: Budi")
-        email_user = st.text_input("Email Aktif", placeholder="Contoh: budi@gmail.com")
-        submit = st.form_submit_button("Masuk", type="primary", use_container_width=True)
+        nama = st.text_input("Full Name", placeholder="e.g. Budi")
+        email_user = st.text_input("Active Email", placeholder="e.g. budi@gmail.com")
+        submit = st.form_submit_button("Enter", type="primary", use_container_width=True)
 
         if submit:
             if not nama.strip() or "@" not in email_user:
-                st.warning("Isi nama dan format email yang benar.")
+                st.warning("Please fill in your name and a valid email address.")
             else:
                 try:
-                    ua = st.context.headers.get("User-Agent", "Tidak diketahui")
+                    ua = st.context.headers.get("User-Agent", "Unknown")
                 except Exception:
-                    ua = "Tidak diketahui"
+                    ua = "Unknown"
 
-                # 1. Simpan data pengunjung ke SQLite agar aman
                 waktu = save_visitor(nama.strip(), email_user.strip(), ua)
 
-                # 2. Kirim notifikasi ke email admin (tidak memblokir pengunjung jika gagal)
                 receiver = st.secrets.get("ALERT_RECEIVER", "rojerdanuarta@gmail.com") if hasattr(st, "secrets") else "rojerdanuarta@gmail.com"
                 send_email_smtp(
                     subject=f"[LinearLab] Pengunjung Masuk: {nama.strip()} ({waktu})",
@@ -123,28 +122,10 @@ def require_login():
                     to_email=receiver,
                 )
 
-                # 3. Pengunjung tetap bebas langsung masuk
                 st.session_state["logged_in"] = True
                 st.session_state["user_name"] = nama.strip()
                 st.session_state["user_email"] = email_user.strip()
                 st.rerun()
 
-    # Panel Admin tersembunyi (dilindungi password di Streamlit Secrets: ADMIN_PASSWORD)
-    with st.expander("🔒 Panel Admin (Hanya Pemilik)"):
-        admin_pw = st.text_input("Password Admin", type="password")
-        if st.button("Buka Data Pengunjung"):
-            expected_pw = st.secrets.get("ADMIN_PASSWORD", "rojer123")
-            if admin_pw == expected_pw:
-                with sqlite3.connect(DB_PATH) as conn:
-                    df = pd.read_sql_query("SELECT * FROM visitors ORDER BY id DESC", conn)
-                st.dataframe(df, use_container_width=True)
-                st.download_button(
-                    "📥 Download CSV Data Pengunjung",
-                    data=df.to_csv(index=False).encode("utf-8"),
-                    file_name="data_pengunjung_linearlab.csv",
-                    mime="text/csv",
-                )
-            else:
-                st.error("Password admin salah.")
 
     st.stop()
